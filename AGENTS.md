@@ -99,21 +99,35 @@ without a person closing the window.
 ## Reporting problems
 
 When you find a bug or anything else worth fixing - a build or documentation
-problem, a missing feature, a mismatch between two libraries - create a GitHub
-issue on the repository that causes it: `etib-corp/evan`, `etib-corp/guillaume`,
+problem, a missing feature, a mismatch between two libraries - report it on
+the repository that causes it: `etib-corp/evan`, `etib-corp/guillaume`,
 `etib-corp/mais`, `etib-corp/utility`, or `etib-corp/getting-started` for this
 application.
 
 - Do it even when you worked around the problem and even when it is unrelated
-  to the task. Do not ask first; give the issue link in your answer.
+  to the task. Do not ask first: build the prefilled URL, open it in the
+  browser, and give the URL in your answer.
 - File it where the code has to change, not where the symptom shows. Do not
   patch a library from this repository.
 - Search for an existing issue first, and keep private data (home directory
   paths, tokens, e-mail addresses) out of the text: the repositories are
   public.
 
+Do not use `gh` or the API: a URL only prefills the form, and the person
+clicks Submit. Build it as:
+
+```text
+https://github.com/<owner>/<repo>/issues/new?title=<encoded_title>&body=<encoded_body>&labels=<labels>&assignee=<user>
+```
+
+Encode every value with `+` for spaces and `%0A` for newlines, and escape
+`&`, `#`, `%`, `+` and `=`. `template=<template>.md` and
+`projects=<owner>/<project>` are optional. Invalid parameters or missing
+permissions can return 404, and an overly long body can return 414.
+
 The `report-issue` skill has the steps, the title and label conventions and
-the issue body.
+the issue body; the `open-issue-url` skill has the encoding snippet and the
+browser commands.
 
 ## Agent tooling
 
@@ -139,7 +153,8 @@ with `git config core.symlinks true` so the links are created.
 | `build-ui` | Add widgets, scenes and scene transitions. |
 | `python-binding` | Expose values, settings, commands or hooks to Python. |
 | `bump-libraries` | Move evan, guillaume, mais or utility to another revision. |
-| `report-issue` | File an issue on the repository that causes a problem. |
+| `report-issue` | Write an issue for the repository that causes a problem. |
+| `open-issue-url` | Build and open the prefilled GitHub issue URL. |
 | `android-headset` | Build, install and debug the APK for Meta headsets. |
 
 | Subagent | Use it to |

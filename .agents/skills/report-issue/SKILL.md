@@ -1,17 +1,18 @@
 ---
 name: report-issue
-description: File a GitHub issue on the repository that causes a problem - evan, guillaume, mais, utility or this application. Use as soon as you find a bug, a build or documentation problem, a missing feature or anything else worth fixing while working here, including problems you worked around and problems unrelated to the current task.
+description: Write a GitHub issue on the repository that causes a problem - evan, guillaume, mais, utility or this application. Use as soon as you find a bug, a build or documentation problem, a missing feature or anything else worth fixing while working here, including problems you worked around and problems unrelated to the current task. The issue is opened as a prefilled URL; it is never submitted with gh or the API.
 ---
 
 # Report an issue where its cause is
 
-When you find a problem, file an issue on the repository whose code has to
+When you find a problem, report it on the repository whose code has to
 change. Do this even when you worked around it and even when it is not what
 you were asked to do: a workaround that is not reported is lost.
 
-Create the issue without asking first, then give its link in your answer. Do
-not stop the current task for it, and do not fix a library from this
-repository.
+Prepare the issue as a prefilled URL without asking first, open it in the
+browser, then give the URL in your answer. A URL only fills the form: the
+person clicks Submit. Do not use `gh` or the API, and do not stop the current
+task for it. Do not fix a library from this repository.
 
 ## 1. Find the repository of the cause
 
@@ -37,12 +38,15 @@ from where the symptom shows.
 
 ## 2. Check it is not already reported
 
-```sh
-gh issue list --repo etib-corp/<repo> --state all --search "<two or three key words>"
+Search the issues of the target repository in the browser:
+
+```text
+https://github.com/etib-corp/<repo>/issues?q=<encoded+key+words>
 ```
 
-If an issue exists, add a comment with the new facts instead of opening a
-second one. If it was closed as fixed, check the pinned revision in
+Encode the words with `quote_plus`, as in the `open-issue-url` skill. If an
+issue exists, add a comment with the new facts instead of opening a second
+one. If it was closed as fixed, check the pinned revision in
 `cmake/Dependencies.cmake`: the fix may only need a newer revision (see the
 `bump-libraries` skill).
 
@@ -92,22 +96,28 @@ Rules for the text:
   user's other projects. The repositories are public.
 - No assignee, no milestone, no priority label: maintainers decide those.
 
-## 4. Create it
+## 4. Open it as a prefilled URL
 
-```sh
-gh issue create --repo etib-corp/<repo> \
-  --title "bug: <short description>" \
-  --label bug \
-  --body-file <file with the body>
+Use the `open-issue-url` skill for the encoding snippet and the browser
+command. The URL is:
+
+```text
+https://github.com/etib-corp/<repo>/issues/new?title=<title>&body=<body>&labels=<label>
 ```
 
-If `gh` is missing, not logged in, or the label does not exist, do not drop
-the report: retry without the label, and if it still fails, give the user
-the repository, the title and the full body so they can file it.
+Add `assignee=<user>` only when the person asked for one. In evan and
+guillaume, `template=<template>.md` selects the matching issue template;
+`projects=<owner>/<project>` adds a project board. Do not submit the form
+from the agent: the person reviews it and clicks Submit.
+
+If the URL returns 404, drop the optional parameters and retry. If an overly
+long body returns 414, open `https://github.com/etib-corp/<repo>/issues/new`
+and paste the title and body by hand. Do not drop the report.
 
 ## 5. Leave a trace here
 
-- Give the issue link in your final answer.
+- Give the prefilled URL in your final answer, and the issue link once the
+  person has submitted it.
 - When this repository contains a workaround, put the link in a comment next
   to it, so it can be removed once the issue is closed:
   `// Workaround for https://github.com/etib-corp/<repo>/issues/<n>`
