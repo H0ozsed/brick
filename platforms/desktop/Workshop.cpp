@@ -1202,6 +1202,9 @@ namespace app::desktop
 			case Key::L:
 				_bridge.request = "load";
 				break;
+			case Key::B:
+				_bridge.request = "browse";
+				break;
 			case Key::M:
 				startDemo();
 				break;

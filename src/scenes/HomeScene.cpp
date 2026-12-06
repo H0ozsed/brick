@@ -144,7 +144,7 @@ namespace app::scenes
 			_page, "O plateau tournant  J nuit  M demo",
 			theme::TypeRole::BodySmall, help);
 		auto files = textBuilder.makeText(
-			_page, "F1 sauver  F2 publier  L charger  N vider",
+			_page, "F1 sauver  F2 publier  B explorer  L charger  N vider",
 			theme::TypeRole::BodySmall, help);
 		auto camera = textBuilder.makeText(
 			_page, "Camera : clic droit + W A S D Q E",

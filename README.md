@@ -36,7 +36,8 @@ Brick n'est affilié à aucune marque de jouets. Les pièces sont génériques e
 | N | nouvelle construction |
 | F1 | sauvegarder dans `~/Brick/builds` |
 | L | recharger la dernière sauvegarde |
-| F2 | publier sur Brick Explorer |
+| F2 | publier sur Brick Explorer (la page s'ouvre dans le navigateur) |
+| B | ouvrir Brick Explorer dans le navigateur |
 | M | démo automatique |
 | C | pipette |
 | V | repeindre la brique sous le curseur |

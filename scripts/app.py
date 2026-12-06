@@ -111,6 +111,16 @@ def _publish(document):
     return SERVER + answer.get("url", "/")
 
 
+def _open_page(url):
+    """Show a page of the site in the default browser (desktop only)."""
+    try:
+        import webbrowser
+
+        webbrowser.open(url)
+    except Exception:  # no browser on a headset: the message is enough
+        pass
+
+
 def _in_background(job):
     """Run `job` in a thread; its (message, incoming, guided) goes to the queue."""
 
@@ -152,7 +162,15 @@ def _take_request(bridge):
             bridge.message = "Rien a publier : pose d'abord des briques"
             return
         bridge.message = "Publication en cours..."
-        _in_background(lambda: (f"Publie sur {_publish(document)}", None, False))
+
+        def publish_and_show():
+            url = _publish(document)
+            _open_page(url)
+            return (f"Publie sur {url}", None, False)
+
+        _in_background(publish_and_show)
+    elif request == "browse":
+        _in_background(lambda: (_open_page(SERVER) or "Explorer ouvert", None, False))
     elif request == "load":
         latest = _latest_save()
         if latest is None:
