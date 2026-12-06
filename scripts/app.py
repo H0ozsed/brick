@@ -41,6 +41,7 @@ BUILD_DIR = Path.home() / "Brick" / "builds"
 _results = queue.Queue()
 _last_rebuild = ""  # address of the build being rebuilt, for its scores
 _site_name = "Chantier"  # name of the plan of the site mode
+_site_sheet = ""  # its architect's floor plan, SVG, for the report
 
 
 def lines_to_build(lines, name, author):
@@ -213,10 +214,15 @@ def _take_request(bridge):
         bridge.message = "Telechargement de la construction..."
 
         def fetch_build():
-            global _site_name
+            global _site_name, _site_sheet
             document = _fetch(argument)
             if prefix:
                 _site_name = str(document.get("name", "Chantier"))[:60]
+                # The architect's sheet beside the plan (tools/archiplan.py).
+                sheet = Path(argument.replace(".brick.json", ".plan.svg")).expanduser()
+                if sheet.is_file():
+                    _site_sheet = sheet.read_text(encoding="utf-8")
+                    _open_page(sheet.resolve().as_uri())
             return ("Plan recu : " + _site_name if prefix else "Construction recue",
                     prefix + build_to_lines(document), guided)
 
@@ -238,7 +244,7 @@ def _take_request(bridge):
         stem = folder / f"chantier-{time.strftime('%Y%m%d-%H%M%S')}"
         stem.with_suffix(".json").write_text(json.dumps(document), encoding="utf-8")
         page = stem.with_suffix(".html")
-        page.write_text(site_report.render(document), encoding="utf-8")
+        page.write_text(site_report.render(document, _site_sheet), encoding="utf-8")
         bridge.message = f"Rapport de chantier : {page}"
 
         def post_site():
