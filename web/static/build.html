@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Ethaniel -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Construction · Brick Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body data-page="build">
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Brick Explorer</a>
+    <a class="back" href="/">← Explorer</a>
+  </header>
+
+  <main class="wrap build-layout">
+    <section class="viewer-col">
+      <div id="viewer" class="viewer" tabindex="-1">
+        <p id="viewer-msg" class="viewer-msg">Chargement de la construction…</p>
+      </div>
+      <div class="steps">
+        <button id="play" class="btn icon" type="button" aria-label="Lecture">▶</button>
+        <input id="step" type="range" min="0" max="0" value="0" aria-label="Étape">
+        <span id="step-label" class="step-label">–</span>
+      </div>
+      <p id="step-info" class="step-info"></p>
+    </section>
+
+    <aside class="side">
+      <h1 id="title">…</h1>
+      <p class="meta"><span id="author"></span> · <span id="count"></span> · <span id="date"></span></p>
+      <div id="swatches" class="swatches"></div>
+
+      <div class="actions">
+        <button id="btn-3d" class="btn primary" type="button">Voir en 3D</button>
+        <button id="btn-rebuild" class="btn accent" type="button">Refaire dans l'appli</button>
+        <button id="btn-download" class="btn" type="button">Télécharger le fichier</button>
+      </div>
+
+      <div id="rebuild" class="rebuild" hidden>
+        <p>Lance cette commande depuis le dossier de l'appli Brick pour refaire la construction étape par étape :</p>
+        <div class="cmd">
+          <code id="cmd"></code>
+          <button id="copy" class="btn small" type="button">Copier</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="foot">Brick Explorer · projet hackathon · MIT</footer>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

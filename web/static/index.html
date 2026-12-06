@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Ethaniel -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brick Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-page="explorer">
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Brick Explorer</a>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Les constructions de la communauté</h1>
+      <p>Explore les créations publiées depuis l'appli Brick, regarde-les en 3D et refais-les brique par brique.</p>
+    </section>
+
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Rechercher un nom ou un auteur…" aria-label="Rechercher" autocomplete="off">
+      <label class="sort">Trier
+        <select id="sort">
+          <option value="new">Plus récentes</option>
+          <option value="old">Plus anciennes</option>
+          <option value="big">Plus de briques</option>
+        </select>
+      </label>
+    </div>
+
+    <p id="status" class="status">Chargement…</p>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <footer class="foot">Brick Explorer · projet hackathon · MIT</footer>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
