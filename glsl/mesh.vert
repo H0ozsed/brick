@@ -3,7 +3,7 @@
 // Brick's mesh vertex shader. Same inputs and uniform block as the mesh
 // shader of evan's examples (the per-object model matrix arrives as instance
 // data), plus the world position and the eye position for the lighting of
-// mesh.frag. The texture coordinates carry flags: x > 0.5 draws unlit.
+// mesh.frag. The texture coordinates carry flags: x is the material code of mesh.frag.
 #version 450
 #extension GL_EXT_multiview : require
 
@@ -29,6 +29,7 @@ layout(location = 0) out vec3 fragColor;
 layout(location = 1) out vec3 fragWorld;
 layout(location = 2) out vec3 fragEye;
 layout(location = 3) out vec2 fragFlags;
+layout(location = 4) out vec3 fragLocal;   // object space, for patterns
 
 void main()
 {
@@ -41,4 +42,5 @@ void main()
     fragWorld   = world.xyz;
     fragEye     = inverse(view.view)[3].xyz;
     fragFlags   = inFlags;
+    fragLocal   = inPosition;
 }

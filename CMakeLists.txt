@@ -46,6 +46,7 @@ add_subdirectory(src)
 
 add_executable(${APP_NAME}
     platforms/desktop/main.cpp
+    platforms/desktop/Architect.cpp
     platforms/desktop/ScriptingTour.cpp
     platforms/desktop/Workshop.cpp
     src/brick/Physics.cpp

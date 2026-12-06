@@ -27,6 +27,7 @@ add_library(${APP_NAME}_core STATIC
     scenes/gallery/MeshPage.cpp
     scenes/gallery/ThemePage.cpp
     scenes/gallery/StoragePage.cpp
+    scenes/ArchitectScene.cpp
 )
 
 target_include_directories(${APP_NAME}_core
@@ -45,6 +46,8 @@ target_link_libraries(${APP_NAME}_core
 add_library(${APP_NAME}_bim STATIC
     bim/Model.cpp
     bim/ModelText.cpp
+    bim/Mesh.cpp
+    bim/Geometry.cpp
 )
 
 target_include_directories(${APP_NAME}_bim

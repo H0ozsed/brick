@@ -2405,6 +2405,29 @@ namespace app::desktop
 		}
 	}
 
+	void Workshop::hide(void)
+	{
+		const glm::mat4 hidden = glm::scale(glm::mat4(1.0f), glm::vec3(0.0f));
+		std::vector<std::size_t> objects { _baseObject, _terrainObject, _skyObject,
+										   _ghostObject, _targetObject, _floorPlan,
+										   _craneMast, _craneJib, _nextObject };
+		for (const Placed &placed: _placed) {
+			objects.push_back(placed.object);
+		}
+		for (const Particle &particle: _particles) {
+			objects.push_back(particle.object);
+		}
+		for (const Reserve &reserve: _reserves) {
+			objects.push_back(reserve.object);
+		}
+		objects.insert(objects.end(), _planObjects.begin(), _planObjects.end());
+		for (const std::size_t object: objects) {
+			if (object != 0) {
+				_engine.setObjectTransform(object, hidden);
+			}
+		}
+	}
+
 	std::string Workshop::status(void) const
 	{
 		std::string line = std::string(brick::Parts[_partIndex].id) + " "

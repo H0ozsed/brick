@@ -76,6 +76,7 @@ namespace bim
 		Metal	   = 13,
 		Cladding   = 14,
 		Insulation = 15,
+		Poche	   = 16,	///< Cut wall in plan view: hatched, unlit
 	};
 
 	/// The look of a material code of the JSON file ("concrete", "block"...).

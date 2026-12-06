@@ -31,6 +31,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+import bim
 import host
 import site_report
 
@@ -264,6 +265,42 @@ def _take_request(bridge):
         _in_background(post_site)
 
 
+def _bim_model_path(argument):
+    """The .bim.json of a request; an old .brick.json plan name such as
+    plans/maison.brick.json maps to the model of the same project."""
+    path = Path(argument).expanduser()
+    if not path.is_file():
+        # The host runs from its own directory: try the directory it was
+        # started from, then the models copied next to the executable.
+        for candidate in (Path(os.environ.get("PWD", ".")) / argument,
+                          Path("bim") / path.name):
+            if candidate.is_file():
+                path = candidate
+                break
+    if path.name.endswith(".brick.json"):
+        stem = path.name[: -len(".brick.json")]
+        for folder in (Path("bim"), path.parent.parent / "bim", path.parent):
+            candidate = folder / f"{stem}.bim.json"
+            if candidate.is_file():
+                return candidate
+    return path
+
+
+def _take_bim_request(bridge):
+    """Brick Chantier: open a building model and hand it to the host."""
+    request, argument = bridge.request, bridge.argument
+    bridge.request = ""
+    if request == "open":
+        path = _bim_model_path(argument)
+        doc = bim.load(path)
+        problems = bim.validate(doc)
+        bridge.incoming = bim.to_lines(doc)
+        bridge.path = str(path.resolve())
+        name = doc.get("project", {}).get("name", path.name)
+        bridge.message = (f"{name} : {len(problems)} problème(s) dans la maquette"
+                          if problems else f"Maquette ouverte : {name}")
+
+
 def configure(settings):
     """Propose the window and engine settings, before the window exists."""
     settings.window_title = "Brick"
@@ -286,6 +323,11 @@ def on_update(context):
         _take_request(bridge)
     except Exception as error:  # a bad file must not break the frame loop
         bridge.message = f"Erreur : {error}"
+    try:
+        _take_bim_request(host.bim)
+    except Exception as error:
+        host.bim.message = f"Erreur : {error}"
+        print(f"app.py: chantier: {error}", flush=True)
     while not _results.empty():
         message, incoming, guided = _results.get_nowait()
         if incoming:

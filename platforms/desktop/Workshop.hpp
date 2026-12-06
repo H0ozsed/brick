@@ -87,6 +87,9 @@ namespace app::desktop
 		/// One line describing the current state, for the window.
 		std::string status(void) const;
 
+		/// Hide every object of the board (Brick Chantier takes the view).
+		void hide(void);
+
 		private:
 		/// A brick on the board and the engine object that draws it.
 		struct Placed {

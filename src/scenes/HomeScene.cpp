@@ -32,6 +32,7 @@
 #include <utility/graphic/pose.hpp>
 
 #include "AppContext.hpp"
+#include "scenes/ArchitectScene.hpp"
 #include "scenes/gallery/GalleryPages.hpp"
 
 namespace app::scenes
@@ -174,21 +175,28 @@ namespace app::scenes
 				context().scripting.brick.argument = argument;
 			};
 		};
+		// Brick Chantier opens a building model (assets/bim/), no bricks.
+		auto model = [](const char *path) {
+			return [path]() {
+				context().scripting.bim.request	 = "open";
+				context().scripting.bim.argument = path;
+			};
+		};
 		auto bricks = buttonBuilder.makeButton(
 			modes, "Briques", request("briques", ""),
 			entities::Button::Color::Filled, entities::Button::Shape::Round,
 			entities::Button::Size::Small, false);
 		auto house = buttonBuilder.makeButton(
 			modes, "Chantier maison",
-			request("chantier", "plans/maison.brick.json"),
+			model("bim/maison.bim.json"),
 			entities::Button::Color::Tonal, entities::Button::Shape::Round,
 			entities::Button::Size::Small, false);
 		auto block = buttonBuilder.makeButton(
-			modes, "Immeuble", request("chantier", "plans/immeuble.brick.json"),
+			modes, "Immeuble", model("bim/immeuble.bim.json"),
 			entities::Button::Color::Tonal, entities::Button::Shape::Round,
 			entities::Button::Size::Small, false);
 		auto warehouse = buttonBuilder.makeButton(
-			modes, "Hangar", request("chantier", "plans/hangar.brick.json"),
+			modes, "Hangar", model("bim/hangar.bim.json"),
 			entities::Button::Color::Tonal, entities::Button::Shape::Round,
 			entities::Button::Size::Small, false);
 		modes->setEntities({ bricks, house, block, warehouse });
@@ -199,6 +207,11 @@ namespace app::scenes
 		// Let the host loop update the status line while this scene is shown.
 		// The workshop puts its last event after "  >  ": show it below.
 		context().showStatus = [this](const std::string &status) {
+			// The host shows a building model: switch to its panel.
+			if (context().scripting.bim.active) {
+				goToScene<ArchitectScene>();
+				return;
+			}
 			const auto split = status.find("  >  ");
 			_status->setContent(status.substr(0, split));
 			_message->setContent(split == std::string::npos

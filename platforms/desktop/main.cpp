@@ -80,6 +80,7 @@
 #include <utility/system_io/default_system_io.hpp>
 
 #include "AppContext.hpp"
+#include "Architect.hpp"
 #include "Application.hpp"
 #include "Frame.hpp"
 #include "ScriptingTour.hpp"
@@ -381,10 +382,17 @@ namespace
 
 		// The brick board, drawn through evan next to guillaume's panel.
 		app::desktop::Workshop workshop(*evanEngine, services.brick, resources);
-		evanEngine->tap =
-			[&workshop](const std::shared_ptr<utility::event::Event> &event) {
+		// Brick Chantier: the building model, shown instead of the board
+		// once the script hands over a model (--chantier or a button).
+		app::desktop::Architect architect(*evanEngine, services.bim, resources);
+		evanEngine->tap = [&workshop, &architect](
+							  const std::shared_ptr<utility::event::Event> &event) {
+			if (architect.active()) {
+				architect.handle(event);
+			} else {
 				workshop.handle(event);
-			};
+			}
+		};
 
 		// A session whose start hook failed does not enter its loop.
 		const mais::CallReport started = runtime.callOptional(
@@ -413,8 +421,17 @@ namespace
 			if (updated) {
 				reportScriptError("on_update", updated.error);
 			}
-			workshop.frame(static_cast<float>(services.frame.deltaSeconds));
-			services.frame.status = workshop.status();
+			const bool wasActive = architect.active();
+			architect.frame(static_cast<float>(services.frame.deltaSeconds));
+			if (architect.active()) {
+				if (!wasActive) {
+					workshop.hide();
+				}
+				services.frame.status = architect.status();
+			} else {
+				workshop.frame(static_cast<float>(services.frame.deltaSeconds));
+				services.frame.status = workshop.status();
+			}
 			app::presentStatus(context);
 
 			// One guillaume frame: events, layout, render, present.
@@ -459,10 +476,15 @@ int main(int argc, char **argv)
 	int exitCode = EXIT_FAILURE;
 
 	// `--rebuild <url or file>` rebuilds a shared build step by step,
-	// `--open <url or file>` shows it, `--chantier <url or file>` uses it
-	// as the plan of a building site.
+	// `--open <url or file>` shows it; `--chantier <model.bim.json>` (or
+	// `--architecte`) opens a building model in Brick Chantier.
 	for (int index = 1; index + 1 < argc; ++index) {
-		for (const char *mode: { "rebuild", "open", "chantier" }) {
+		if (std::strcmp(argv[index], "--chantier") == 0
+			|| std::strcmp(argv[index], "--architecte") == 0) {
+			context.scripting.bim.request  = "open";
+			context.scripting.bim.argument = argv[index + 1];
+		}
+		for (const char *mode: { "rebuild", "open" }) {
 			if (std::strcmp(argv[index] + std::min<std::size_t>(
 										  2, std::strlen(argv[index])),
 							mode)

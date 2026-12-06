@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 APP = ROOT / "build" / "bin" / "brick"
 SERVER = os.environ.get("BRICK_SERVER", "http://127.0.0.1:8787")
-PLANS = ROOT / "web" / "examples" / "plans"
+PLANS = ROOT / "web" / "examples" / "bim"   # kaskad-bim/1 models
 LOGO = ROOT / "assets" / "brand" / "kaskad-logo.png"
 
 # Kaskad brand (~/kaskad-brand/logo/brief-recraft.md).
@@ -127,9 +127,9 @@ button(row, "Galerie", lambda: webbrowser.open(SERVER)).pack(side="left")
 
 right = card(cards, SAFRAN, "Professionnels du bâtiment", "Brick Chantier",
              "Le projet de construction, du plan à la réception",
-             ["Plan d'architecte et maquette 3D par lots",
-              "Malfaçons, porte-à-faux et réserves en direct",
-              "Test de solidite, rapport et suivi en ligne"])
+             ["Maquette en mètres : murs, baies, dalles, toiture",
+              "Béton, parpaing, bois, acier, verre, tuiles",
+              "Plan d'architecte, rapport et suivi en ligne"])
 right.pack(side="left", fill="both", expand=True, padx=(14, 0))
 # Packed from the bottom: tools last, then the projects, then their label.
 row2 = tk.Frame(right, bg="white")
@@ -137,12 +137,12 @@ row2.pack(fill="x", padx=26, pady=22, side="bottom")
 plans = tk.Frame(right, bg="white")
 plans.pack(fill="x", padx=26, pady=(4, 0), side="bottom")
 for label, slug in (("Maison", "maison"), ("Immeuble R+2", "immeuble"), ("Hangar", "hangar")):
-    button(plans, label, lambda s=slug: launch("--chantier", str(PLANS / f"{s}.brick.json")),
+    button(plans, label, lambda s=slug: launch("--chantier", str(PLANS / f"{s}.bim.json")),
            primary=True, accent=BASALTE).pack(side="left", padx=(0, 8))
 tk.Label(right, text="Ouvrir un projet", bg="white", fg=MUTED,
          font=font(10), anchor="w").pack(fill="x", padx=26, side="bottom")
 button(row2, "Démonstration",
-       lambda: launch("--chantier", str(PLANS / "maison.brick.json"), demo="chantier"),
+       lambda: launch("--chantier", str(PLANS / "maison.bim.json")),
        primary=True, accent=SAFRAN).pack(side="left")
 button(row2, "Suivi de chantier", lambda: webbrowser.open(SERVER + "/chantiers")).pack(side="left", padx=8)
 button(row2, "Plan d'architecte",
