@@ -763,9 +763,10 @@ namespace app::desktop
 				continue;
 			}
 			const auto [width, depth] = brick::footprint(b);
-			if (b.x < 0 || b.z < 0 || b.x + width > brick::BaseSize
-				|| b.z + depth > brick::BaseSize || b.y < 0
-				|| b.y + brick::heightOf(b) > MaxHeight) {
+			// Compared without adding, so huge values cannot overflow.
+			if (b.x < 0 || b.z < 0 || b.x > brick::BaseSize - width
+				|| b.z > brick::BaseSize - depth || b.y < 0
+				|| b.y > MaxHeight - brick::heightOf(b)) {
 				continue;
 			}
 			b.color	 = static_cast<std::uint32_t>(std::stoul(color, nullptr, 16));
