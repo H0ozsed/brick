@@ -633,8 +633,12 @@ namespace app::desktop
 			 seed = seed * 1103515245u + 12345u;
 			 return static_cast<int>((seed >> 16) % static_cast<unsigned>(range));
 		};
-		const std::uint32_t wall = Palette[static_cast<std::size_t>(random(6))].rgb;
-		const std::uint32_t roof = Palette[static_cast<std::size_t>(random(4))].rgb;
+		// Two different colours for the walls and the roof.
+		const auto wallIndex = static_cast<std::size_t>(random(6));
+		const auto roofIndex =
+			(wallIndex + 1 + static_cast<std::size_t>(random(5))) % Palette.size();
+		const std::uint32_t wall = Palette[wallIndex].rgb;
+		const std::uint32_t roof = Palette[roofIndex].rgb;
 		std::vector<brick::Brick> bricks;
 		auto add = [&bricks](const char *part, int x, int y, int z, int rot,
 							 std::uint32_t color) {
