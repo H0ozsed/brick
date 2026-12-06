@@ -194,6 +194,10 @@ def on_update(context):
             bridge.incoming = incoming
             bridge.incoming_guided = guided
         bridge.message = message
+    # The desktop workshop replaces this line with its own; a host without
+    # the workshop (the headset) shows it as is.
+    count = len(bridge.bricks.splitlines())
+    context.status = f"Brick : {count} brique(s)"
 
 
 def on_shutdown(context):
