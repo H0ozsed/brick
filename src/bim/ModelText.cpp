@@ -22,6 +22,7 @@
 
 #include "bim/ModelText.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <sstream>
 #include <stdexcept>
@@ -216,7 +217,7 @@ namespace bim
 				o.status  = statusOf(f.word());
 				o.frame	  = f.word();
 				o.leaf	  = f.word();
-				o.leaves  = f.integer();
+				o.leaves  = std::clamp(f.integer(), 0, 8);	// 0: no leaf (gate)
 				model.openings.push_back(o);
 			} else if (kind == "SLAB") {
 				Slab s;

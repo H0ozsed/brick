@@ -176,7 +176,8 @@ namespace bim
 			section.dr	   = std::min(section.fe, fi);
 			float cumulated = 0.0f;
 			section.bounds.push_back(section.fe);
-			if (type != nullptr) {
+			// Same condition as above: one bound per finish, plus one.
+			if (type != nullptr && !type->layers.empty()) {
 				for (const Layer &layer: type->layers) {
 					cumulated += layer.thickness;
 					section.bounds.push_back(section.fe
@@ -697,7 +698,8 @@ namespace bim
 				builder.prism(quadOf(bay.s1 - 0.06f, bay.s1, fa, fb), z0, z1, frame.rgb);
 				builder.prism(quadOf(bay.s0, bay.s1, fa, fb), z1 - 0.06f, z1, frame.rgb);
 				builder.prism(quadOf(bay.s0, bay.s1, fa, fb), z0, z0 + 0.06f, frame.rgb);
-				const int leaves  = std::max(1, o.leaves);
+				// A window has 1 to 8 leaves; a bigger count from a file is clamped.
+				const int leaves  = std::clamp(o.leaves, 1, 8);
 				const float in0	  = bay.s0 + 0.06f;
 				const float in1	  = bay.s1 - 0.06f;
 				const float width = (in1 - in0) / static_cast<float>(leaves);
