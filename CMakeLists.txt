@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.28)
 
 # Rename the application here: the executable, the window title default and
 # the CTest names all follow this one variable.
-set(APP_NAME getting_started)
+set(APP_NAME brick)
 
 project(${APP_NAME}
     VERSION 0.1.0

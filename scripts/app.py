@@ -27,7 +27,7 @@ def configure(settings):
     value is out of range. A headset has no window and paces its frames
     itself: the proposal is ignored there.
     """
-    settings.window_title = "Getting started"
+    settings.window_title = "Brick"
     settings.width = 1280
     settings.height = 800
 

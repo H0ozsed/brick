@@ -96,7 +96,7 @@ namespace
 	 *
 	 * Shaders, fonts and scripts are loaded by relative path and are copied
 	 * next to the executable by the build, so the application has to run from
-	 * there. This makes `./build/bin/getting_started` work from any directory.
+	 * there. This makes `./build/bin/brick` work from any directory.
 	 * @param executable argv[0].
 	 */
 	void enterRuntimeDirectory(const char *executable)
