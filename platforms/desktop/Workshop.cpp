@@ -291,6 +291,110 @@ namespace app::desktop
 			return builder.build();
 		}
 
+		/// Site mode: the same footprint drawn as a building material, from
+		/// the colour of the plan (tools/plans.py): concrete, blockwork with
+		/// mortar joints, plaster, glazing, steel posts, roof tiles, timber.
+		utility::graphic::Mesh materialMesh(const brick::Part &part,
+											std::uint32_t rgb, float grow,
+											glm::vec2 flags)
+		{
+			MeshBuilder builder;
+			builder.flags		 = flags;
+			const float height	 = static_cast<float>(part.height) * brick::PlateHeight;
+			const glm::vec3 half = glm::vec3(static_cast<float>(part.width) * 0.5f,
+											 height * 0.5f,
+											 static_cast<float>(part.depth) * 0.5f)
+				* grow;
+			const glm::vec3 size = half - glm::vec3(0.004f, 0, 0.004f);
+			const std::uint32_t joint = 0xd8d2c4;
+
+			if (part.shape == brick::Shape::Slope) {
+				// Roof: tiles in rows down the slope.
+				const glm::vec3 lo = -size;
+				const glm::vec3 hi = size;
+				const float low	   = lo.y + brick::PlateHeight;
+				const Color32Bit c = shade(rgb, 1.0f);
+				builder.quad({ lo.x, lo.y, lo.z }, { hi.x, lo.y, lo.z },
+							 { hi.x, lo.y, hi.z }, { lo.x, lo.y, hi.z }, { 0, -1, 0 }, c);
+				builder.quad({ lo.x, lo.y, lo.z }, { lo.x, hi.y, lo.z },
+							 { hi.x, hi.y, lo.z }, { hi.x, lo.y, lo.z }, { 0, 0, -1 }, c);
+				builder.quad({ lo.x, hi.y, lo.z }, { lo.x, low, hi.z },
+							 { hi.x, low, hi.z }, { hi.x, hi.y, lo.z },
+							 glm::normalize(glm::vec3(0, 1, 0.5f)), c);
+				builder.quad({ lo.x, lo.y, hi.z }, { hi.x, lo.y, hi.z },
+							 { hi.x, low, hi.z }, { lo.x, low, hi.z }, { 0, 0, 1 }, c);
+				for (const float x: { lo.x, hi.x }) {
+					const glm::vec3 out(x < 0 ? -1.0f : 1.0f, 0, 0);
+					builder.quad({ x, lo.y, lo.z }, { x, lo.y, hi.z }, { x, low, hi.z },
+								 { x, low, lo.z }, out, c);
+					builder.quad({ x, low, lo.z }, { x, low, hi.z }, { x, hi.y, lo.z },
+								 { x, hi.y, lo.z }, out, c);
+				}
+				for (int row = 1; row < 5; ++row) {
+					const float t = static_cast<float>(row) / 5.0f;
+					const float z = lo.z + (hi.z - lo.z) * t;
+					const float y = hi.y + (low - hi.y) * t + 0.02f;
+					builder.box({ 0, y, z }, { size.x, 0.025f, 0.05f },
+								mix(rgb, 0x000000, 0.35f));
+				}
+				return builder.build();
+			}
+			if (rgb == 0x7fb2ff) {
+				// Glazing: a thin pane in a white frame.
+				builder.box(glm::vec3(0), { size.x, size.y, 0.08f }, 0x9cc8f0);
+				builder.box({ 0, size.y - 0.05f, 0 }, { size.x, 0.05f, 0.12f }, 0xf4f4f4);
+				builder.box({ 0, -size.y + 0.05f, 0 }, { size.x, 0.05f, 0.12f }, 0xf4f4f4);
+				return builder.build();
+			}
+			if (rgb == 0xf6b800) {
+				// A steel post: an I-section-like column.
+				builder.box(glm::vec3(0), { 0.22f, size.y, 0.22f }, 0xf6b800);
+				builder.box(glm::vec3(0), { 0.38f, size.y, 0.06f }, 0xd9a100);
+				return builder.build();
+			}
+			builder.box(glm::vec3(0), size, rgb);
+			const bool blocks = rgb == 0xc1440e || rgb == 0x607d8b;
+			if (blocks || rgb == 0x8d5a2b) {
+				// Blockwork or timber: joints every stud along the long side
+				// and one bed joint half-way up.
+				const float o = 0.006f;
+				for (const float side: { -1.0f, 1.0f }) {
+					builder.box({ 0, 0, side * (size.z + o) }, { size.x, 0.018f, 0.004f },
+								joint);
+					builder.box({ side * (size.x + o), 0, 0 }, { 0.004f, 0.018f, size.z },
+								joint);
+					for (int i = 1; i < part.width; ++i) {
+						const float x = -size.x + static_cast<float>(i);
+						builder.box({ x, size.y * 0.5f, side * (size.z + o) },
+									{ 0.018f, size.y * 0.5f, 0.004f }, joint);
+					}
+					for (int i = 1; i < part.depth; ++i) {
+						const float z = -size.z + static_cast<float>(i);
+						builder.box({ side * (size.x + o), -size.y * 0.5f, z },
+									{ 0.004f, size.y * 0.5f, 0.018f }, joint);
+					}
+				}
+			}
+			return builder.build();
+		}
+
+		/// Site mode: bare earth with a gravel border instead of the studs.
+		utility::graphic::Mesh terrainMesh(void)
+		{
+			MeshBuilder builder;
+			const float s = static_cast<float>(brick::BaseSize);
+			builder.box({ s * 0.5f, -brick::PlateHeight * 0.5f, s * 0.5f },
+						{ s * 0.5f, brick::PlateHeight * 0.5f, s * 0.5f }, 0x8b6b4a);
+			for (int i = 0; i < 4; ++i) {
+				const float t = static_cast<float>(i) * s / 4.0f + s / 8.0f;
+				builder.box({ t, 0.01f, s * 0.5f }, { 0.03f, 0.01f, s * 0.5f }, 0x7a5c3e);
+				builder.box({ s * 0.5f, 0.01f, t }, { s * 0.5f, 0.01f, 0.03f }, 0x7a5c3e);
+			}
+			builder.box({ s * 0.5f, 0.02f, 0.4f }, { s * 0.5f, 0.02f, 0.4f }, 0xb8b0a0);
+			builder.box({ s * 0.5f, 0.02f, s - 0.4f }, { s * 0.5f, 0.02f, 0.4f }, 0xb8b0a0);
+			return builder.build();
+		}
+
 		utility::graphic::Mesh baseMesh(void)
 		{
 			MeshBuilder builder;
@@ -480,7 +584,8 @@ namespace app::desktop
 				  << scale << " (near " << nearPlane << ", far " << farPlane
 				  << ")" << std::endl;
 
-		_baseObject = _engine.addMesh(baseMesh(), "default_material", "mesh");
+		_baseObject	   = _engine.addMesh(baseMesh(), "default_material", "mesh");
+		_terrainObject = _engine.addMesh(terrainMesh(), "default_material", "mesh");
 		_engine.setObjectTransform(_baseObject, _board);
 
 		// A sunset backdrop far behind the board, facing the camera.
@@ -571,7 +676,11 @@ namespace app::desktop
 		_board = glm::translate(_boardBase, glm::vec3(half, 0, half));
 		_board = glm::rotate(_board, angle, glm::vec3(0, 1, 0));
 		_board = glm::translate(_board, glm::vec3(-half, 0, -half));
-		_engine.setObjectTransform(_baseObject, _board);
+		const glm::mat4 hidden = glm::scale(glm::mat4(1.0f), glm::vec3(0.0f));
+		_engine.setObjectTransform(_baseObject, _site ? hidden : _board);
+		if (_terrainObject != 0) {
+			_engine.setObjectTransform(_terrainObject, _site ? _board : hidden);
+		}
 		if (!_physics.running()) {
 			for (const Placed &placed: _placed) {
 				if (placed.age >= DropTime) {
@@ -750,9 +859,12 @@ namespace app::desktop
 		}
 		const std::uint32_t rgb = ghost ? mix(brick.color, 0xffffff, 0.35f)
 										: brick.color;
+		const glm::vec2 flags(0.0f, ghost ? 1.0f : 0.0f);
+		const float grow = ghost ? 1.03f : 1.0f;
+		// Site mode draws building materials, the brick mode bricks.
 		const std::size_t object = _engine.addMesh(
-			partMesh(*part, rgb, ghost ? 1.03f : 1.0f,
-					 glm::vec2(0.0f, ghost ? 1.0f : 0.0f)),
+			_site ? materialMesh(*part, brick.color & 0xffffff, grow, flags)
+				  : partMesh(*part, rgb, grow, flags),
 			"default_material", "mesh");
 		_engine.setObjectTransform(object, _board * brick::restTransform(brick));
 		return object;
@@ -1104,6 +1216,9 @@ namespace app::desktop
 		_phaseDone.clear();
 		_unsupported = 0;
 		_siteDemo	 = false;
+		if (_boardPlaced) {
+			setBoardAngle(_spin);
+		}
 	}
 
 	namespace
@@ -1303,6 +1418,7 @@ namespace app::desktop
 			_craneMast = _engine.addMesh(craneMastMesh(), "default_material", "mesh");
 			_craneJib  = _engine.addMesh(craneJibMesh(), "default_material", "mesh");
 		}
+		setBoardAngle(_spin);
 		logEvent("Ouverture du chantier : " + std::to_string(plan.size())
 				 + " briques au plan, " + std::to_string(_phaseNames.size())
 				 + " lots");
@@ -1911,6 +2027,14 @@ namespace app::desktop
 			b.loose	 = loose != 0;
 			b.offset = b.loose ? glm::vec3(0.5f, 0.0f, 0.35f) : glm::vec3(0.0f);
 			bricks.push_back(b);
+		}
+		// "#briques": back to the brick interface, on an empty board.
+		if (lines.rfind("#briques", 0) == 0) {
+			clear();
+			setZoom(1.0f);
+			_message	 = "Mode briques : construis librement";
+			_messageTime = 4.0f;
+			return;
 		}
 		// "#chantier" on the first line: the build is a plan for site mode.
 		if (lines.rfind("#chantier", 0) == 0) {

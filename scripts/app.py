@@ -221,6 +221,10 @@ def _take_request(bridge):
                     prefix + build_to_lines(document), guided)
 
         _in_background(fetch_build)
+    elif request == "briques":
+        # Back to the brick interface: an empty build with a header line.
+        bridge.incoming = "#briques\n"
+        bridge.incoming_guided = False
     elif request == "report":
         # Site mode: the workshop sends a brick-site/1 document; the script
         # fills the names, files it as JSON and HTML, opens the page and

@@ -19,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bricks import document, pack, save  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "web" / "examples" / "plans"
+# Also next to the executable (assets/ is copied there), for the buttons.
+ASSETS = Path(__file__).resolve().parent.parent / "assets" / "plans"
 
 CONCRETE = "#9e9e9e"
 BRICK = "#c1440e"
@@ -147,6 +149,8 @@ def main():
         doc = document(name, "Bureau d'etudes Brick", make())
         path = OUT / f"{slug}.brick.json"
         save(path, doc)
+        ASSETS.mkdir(parents=True, exist_ok=True)
+        save(ASSETS / f"{slug}.brick.json", doc)
         print(f"web/examples/plans/{slug}.brick.json: {len(doc['bricks'])} briques")
 
 

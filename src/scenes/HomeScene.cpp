@@ -159,8 +159,42 @@ namespace app::scenes
 			_page, " ", theme::TypeRole::BodyMedium,
 			guillaume::getActiveColor(SchemeColorRole::Primary));
 
-		_page->setEntities({ title, build, parts, tools, physics, show, files,
-							 site, camera, _status, _message });
+		// The two interfaces: bricks for everyone, the building site for the
+		// trade. A button only leaves a request; the script loads the plan
+		// and the workshop switches (src/scripting/Services.hpp).
+		entities::View::Builder rowBuilder(registry, *_page);
+		auto modes = rowBuilder.makeDefaultView(_page, PoseF(), {});
+		modes->setAxis(entities::View::Axis::Horizontal)
+			.setCrossAxisAlignment(entities::View::CrossAxisAlignment::Center)
+			.setSpacing(8.0f);
+		entities::Button::Builder buttonBuilder(registry, *modes);
+		auto request = [](const char *what, const char *argument) {
+			return [what, argument]() {
+				context().scripting.brick.request  = what;
+				context().scripting.brick.argument = argument;
+			};
+		};
+		auto bricks = buttonBuilder.makeButton(
+			modes, "Briques", request("briques", ""),
+			entities::Button::Color::Filled, entities::Button::Shape::Round,
+			entities::Button::Size::Small, false);
+		auto house = buttonBuilder.makeButton(
+			modes, "Chantier maison",
+			request("chantier", "plans/maison.brick.json"),
+			entities::Button::Color::Tonal, entities::Button::Shape::Round,
+			entities::Button::Size::Small, false);
+		auto block = buttonBuilder.makeButton(
+			modes, "Immeuble", request("chantier", "plans/immeuble.brick.json"),
+			entities::Button::Color::Tonal, entities::Button::Shape::Round,
+			entities::Button::Size::Small, false);
+		auto warehouse = buttonBuilder.makeButton(
+			modes, "Hangar", request("chantier", "plans/hangar.brick.json"),
+			entities::Button::Color::Tonal, entities::Button::Shape::Round,
+			entities::Button::Size::Small, false);
+		modes->setEntities({ bricks, house, block, warehouse });
+
+		_page->setEntities({ title, modes, build, parts, tools, physics, show,
+							 files, site, camera, _status, _message });
 
 		// Let the host loop update the status line while this scene is shown.
 		// The workshop puts its last event after "  >  ": show it below.

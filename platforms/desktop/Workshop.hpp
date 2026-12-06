@@ -263,6 +263,7 @@ namespace app::desktop
 		glm::mat4 _board { 1.0f };	  ///< Board space to world space
 		bool _boardPlaced = false;
 		std::size_t _baseObject = 0;
+		std::size_t _terrainObject = 0;	 ///< Site mode ground
 
 		std::vector<Placed> _placed;
 
