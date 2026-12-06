@@ -5,9 +5,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Suivi de chantier · Brick Explorer</title>
+  <title>Suivi de chantier · Kaskad</title>
+  <link rel="icon" type="image/svg+xml" href="/static/brand/kaskad-k.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
   <script type="importmap">
   {
@@ -18,28 +20,37 @@
   }
   </script>
 </head>
-<body data-page="chantiers" class="site">
+<body data-page="chantiers" class="site kaskad">
   <header class="topbar">
-    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Brick Explorer</a>
-    <a class="back" href="/">← Explorer</a>
+    <a class="k-brand" href="/chantiers" aria-label="Kaskad, suivi de chantier">
+      <img class="k-logo" src="/static/brand/kaskad-mot.svg" alt="Kaskad" width="84" height="46">
+      <span class="k-brand-app">Suivi de chantier</span>
+    </a>
+    <a class="back" href="/">Brick Explorer</a>
   </header>
 
   <main class="wrap">
     <section class="site-head">
       <div>
-        <p class="site-eyebrow">BTP · Suivi de chantier</p>
+        <p class="site-eyebrow">Espace client · Chantiers en cours</p>
         <h1>Suivi de chantier</h1>
-        <p class="site-sub">Rapports envoyés par l'appli en mode chantier : avancement du plan, malfaçons, réserves et tenue au test sismique.</p>
+        <p class="site-sub">Chaque rapport est envoyé depuis le chantier : avancement du plan, malfaçons, réserves à lever et tenue au test sismique.</p>
       </div>
     </section>
 
     <section id="kpis" class="kpis" aria-label="Indicateurs globaux"></section>
 
-    <p id="status" class="status">Chargement…</p>
+    <div class="list-head">
+      <h2 class="k-section">Rapports</h2>
+      <p id="status" class="status">Chargement…</p>
+    </div>
     <div id="sites" class="site-grid"></div>
   </main>
 
-  <footer class="foot">Brick Explorer · Suivi de chantier · MIT</footer>
+  <footer class="foot">
+    <span>Kaskad · Suivi de chantier</span>
+    <span>Saint-Denis, La Réunion · <a href="https://kaskad.re">kaskad.re</a></span>
+  </footer>
   <script type="module" src="/static/chantiers.js"></script>
 </body>
 </html>

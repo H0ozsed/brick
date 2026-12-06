@@ -5,9 +5,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rapport de chantier · Brick Explorer</title>
+  <title>Rapport de chantier · Kaskad</title>
+  <link rel="icon" type="image/svg+xml" href="/static/brand/kaskad-k.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
   <script type="importmap">
   {
@@ -18,9 +20,12 @@
   }
   </script>
 </head>
-<body data-page="chantier" class="site">
+<body data-page="chantier" class="site kaskad">
   <header class="topbar">
-    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Brick Explorer</a>
+    <a class="k-brand" href="/chantiers" aria-label="Kaskad, suivi de chantier">
+      <img class="k-logo" src="/static/brand/kaskad-mot.svg" alt="Kaskad" width="84" height="46">
+      <span class="k-brand-app">Suivi de chantier</span>
+    </a>
     <a class="back" href="/chantiers">← Tous les chantiers</a>
   </header>
 
@@ -33,7 +38,7 @@
       </div>
       <div class="site-actions">
         <button id="btn-json" class="btn" type="button">Télécharger le rapport (JSON)</button>
-        <button id="btn-print" class="btn site-primary" type="button">Imprimer</button>
+        <button id="btn-print" class="btn site-primary" type="button">Imprimer le rapport</button>
       </div>
     </section>
 
@@ -44,7 +49,7 @@
     <div class="site-cols">
       <section class="panel viewer-panel" aria-labelledby="v-title">
         <div class="panel-head">
-          <h2 id="v-title">Maquette 3D</h2>
+          <h2 id="v-title"><span class="k-num">01</span>Maquette 3D</h2>
           <div class="seg" role="group" aria-label="Affichage">
             <button type="button" data-mode="plan" aria-pressed="false">Plan</button>
             <button type="button" data-mode="realise" aria-pressed="true">Réalisé</button>
@@ -69,14 +74,14 @@
       </section>
 
       <section class="panel" aria-labelledby="p-title">
-        <div class="panel-head"><h2 id="p-title">Planning des phases</h2></div>
+        <div class="panel-head"><h2 id="p-title"><span class="k-num">02</span>Planning des phases</h2></div>
         <div id="phases" class="phases"></div>
       </section>
     </div>
 
-    <div class="site-cols">
+    <div class="site-cols site-cols-even">
       <section class="panel" aria-labelledby="d-title">
-        <div class="panel-head"><h2 id="d-title">Malfaçons</h2><span id="d-count" class="chip-s"></span></div>
+        <div class="panel-head"><h2 id="d-title"><span class="k-num">03</span>Malfaçons</h2><span id="d-count" class="chip-s"></span></div>
         <div class="table-wrap">
           <table class="tbl">
             <thead><tr><th>#</th><th>Pièce</th><th>Position (x, y, z)</th><th>Motif</th></tr></thead>
@@ -85,7 +90,7 @@
         </div>
       </section>
       <section class="panel" aria-labelledby="r-title">
-        <div class="panel-head"><h2 id="r-title">Réserves</h2><span id="r-count" class="chip-s"></span></div>
+        <div class="panel-head"><h2 id="r-title"><span class="k-num">04</span>Réserves</h2><span id="r-count" class="chip-s"></span></div>
         <div class="table-wrap">
           <table class="tbl">
             <thead><tr><th>N°</th><th>Position (x, y, z)</th><th>Observation</th></tr></thead>
@@ -96,12 +101,15 @@
     </div>
 
     <section class="panel" aria-labelledby="e-title">
-      <div class="panel-head"><h2 id="e-title">Journal de chantier</h2></div>
+      <div class="panel-head"><h2 id="e-title"><span class="k-num">05</span>Journal de chantier</h2></div>
       <ol id="events" class="timeline"></ol>
     </section>
   </main>
 
-  <footer class="foot">Brick Explorer · Suivi de chantier · MIT</footer>
+  <footer class="foot">
+    <span>Kaskad · Suivi de chantier</span>
+    <span>Saint-Denis, La Réunion · <a href="https://kaskad.re">kaskad.re</a></span>
+  </footer>
   <script type="module" src="/static/chantiers.js"></script>
 </body>
 </html>

@@ -6,9 +6,11 @@
 
 import { loadThree, buildMeshes, addLights, PART_NAMES, el, formatDate } from "./app.js";
 
-const COLOR_DEFECT = "#dc2626";
-const COLOR_UNSUP = "#f59e0b";
-const COLOR_PLAN = "#3b82f6";
+// Couleurs de la maquette, prises dans la charte Kaskad.
+const COLOR_DEFECT = "#a3402c"; // rouge brique sourd
+const COLOR_GROUND = "#f5efe4"; // sable
+const COLOR_UNSUP = "#e4982b"; // safran
+const COLOR_PLAN = "#4fb0aa"; // lagon
 
 function mmss(s) {
   if (typeof s !== "number" || !isFinite(s) || s < 0) return "–";
@@ -133,7 +135,7 @@ async function initList() {
       ring(s.progress || 0));
     const prog = el("div", { class: "site-card-prog" },
       el("span", { text: `${s.built}/${s.total} briques posées` }),
-      el("span", { class: "muted", text: `⏱ ${mmss(s.elapsed_seconds)}` }));
+      el("span", { class: "muted", text: `Durée ${mmss(s.elapsed_seconds)}` }));
     const chips = el("div", { class: "chips-row" }, ...countChips(s), quakeChip(s.quake));
     card.append(head, bar(s.progress || 0), prog, chips);
     grid.append(card);
@@ -288,7 +290,7 @@ async function createSiteViewer(container, site) {
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#eef1f4");
+  scene.background = new THREE.Color(COLOR_GROUND);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 2000);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -302,7 +304,7 @@ async function createSiteViewer(container, site) {
   bounds.dispose();
 
   const span = Math.ceil(Math.max(size.x, size.z) + 8);
-  const grid = new THREE.GridHelper(span, span, 0x9aa3b2, 0xd3d8e0);
+  const grid = new THREE.GridHelper(span, span, 0xa89f8f, 0xe2d9c8);
   grid.position.set(Math.round(center.x), groundY, Math.round(center.z));
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(span * 3, span * 3),
     new THREE.ShadowMaterial({ opacity: 0.16 }));
@@ -311,7 +313,7 @@ async function createSiteViewer(container, site) {
   ground.receiveShadow = true;
   scene.add(grid, ground);
 
-  // Materiau "calque" : bleu translucide, ne masque pas les briques posees.
+  // Materiau "calque" : lagon translucide, ne masque pas les briques posees.
   const ghostMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false, roughness: 0.7,
   });
