@@ -8,7 +8,10 @@ Brick n'est affilié à aucune marque de jouets. Les pièces sont génériques e
 
 ## Ce que fait l'appli
 
-- **Construire** : six pièces (1x1, 1x2, 1x4, 2x2, 2x4 et une plaque 2x4), six couleurs, rotation par quart de tour. La brique fantôme suit la souris et se pose sur la pile la plus haute sous elle.
+- **Construire** : neuf pièces (1x1, 1x2, 1x4, 2x2, 2x4, plaque 2x4, pente 2x2 pour les toits, brique ronde 1x1, tuile lisse 2x2), six couleurs, rotation par quart de tour. La brique fantôme suit la souris et se pose sur la pile la plus haute sous elle.
+- **Outils de constructeur** : pipette (reprendre la pièce et la couleur d'une brique), pinceau (repeindre une brique), symétrie (chaque brique posée a sa jumelle de l'autre côté de la plaque), et un bouton « inspiration » qui fait tomber une construction au hasard, brique par brique (maison au toit en pente, tour rayée ou pyramide).
+- **Pour le spectacle** : explosion autour du pointeur, ciel de nuit, et plateau tournant qui démarre tout seul après 12 secondes sans toucher à rien, comme une maquette en vitrine.
+- **Défi chrono** : en mode « refaire », un chrono part à la première brique. À la fin, le temps est envoyé au classement de cette construction sur le site.
 - **Emboîter, bien ou mal** : une brique posée normalement est reliée à celles qu'elle touche par ses tenons. La touche F pose une brique « mal emboîtée », décalée d'un demi-tenon : rien ne la retient.
 - **Physique réelle** (Jolt Physics) : chaque liaison a une solidité qui grandit avec le nombre de tenons en contact. On peut pousser une brique, secouer la plaque (séisme) et voir les liaisons casser.
 - **Partager** : F2 publie la construction sur le site Brick Explorer. Le site montre toutes les constructions, les affiche en 3D avec un curseur pour rejouer le montage, et donne la commande pour la refaire.
@@ -35,6 +38,13 @@ Brick n'est affilié à aucune marque de jouets. Les pièces sont génériques e
 | L | recharger la dernière sauvegarde |
 | F2 | publier sur Brick Explorer |
 | M | démo automatique |
+| C | pipette |
+| V | repeindre la brique sous le curseur |
+| Y | symétrie |
+| I | inspiration : une construction au hasard |
+| K | explosion |
+| J | jour ou nuit |
+| O | plateau tournant |
 | Clic droit + glisser, W A S D Q E | caméra (celle d'evan) |
 
 ## Lancer
@@ -64,6 +74,8 @@ Refaire une construction du site :
 ```
 
 `--open <adresse ou fichier>` l'affiche directement, sans le pas à pas.
+
+Pour vérifier l'appli sans personne devant : `BRICK_DEMO=1` lance la démo, `BRICK_KEYS="1:I,6:K"` appuie sur des touches à des instants donnés, `BRICK_CLICK="560,420"` fait un clic, et `tools/shot.sh capture.png 8` prend une capture de la fenêtre.
 
 Sur un bureau Wayland, si la fenêtre ne s'ouvre pas, lance-la par XWayland : `env -u WAYLAND_DISPLAY ./build/bin/brick`.
 
