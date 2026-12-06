@@ -1437,7 +1437,10 @@ namespace app::desktop
 		const bool still	   = !_physics.running();
 		for (std::size_t i = 0; i < _plan.size(); ++i) {
 			const bool show = _showPlan && !_planBuilt[i] && still
-				&& _plan[i].y < _cut;
+				&& _plan[i].y < _cut
+				// Only the work package in progress, so the plan of the roof
+				// does not hide the walls being built under it.
+				&& _planPhase[i] <= _currentPhase;
 			_engine.setObjectTransform(
 				_planObjects[i],
 				show ? _board * brick::restTransform(_plan[i]) : hidden);
