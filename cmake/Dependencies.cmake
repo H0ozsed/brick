@@ -16,13 +16,12 @@ include(FetchContent)
 
 # evan and guillaume both build against utility's main branch. It is declared
 # first so that this revision is the one they both get.
-set(APP_UTILITY_REVISION   dde6d86ad13972f208a1cdb90058bfd9f1a132d3)
-set(APP_EVAN_REVISION      v2026.4.7)
-# guillaume 2026.6.1 (the revision has no tag yet).
-set(APP_GUILLAUME_REVISION 15a2426dfa7892823126cfc6eb653d81f06fd093)
+set(APP_UTILITY_REVISION   v2026.3.2)
+set(APP_EVAN_REVISION      v2026.4.22)
+set(APP_GUILLAUME_REVISION v2026.6.3)
 # mais has no release tag yet. The application needs ScriptArgument::native()
 # and Python 3.15 (the Android build embeds it), which are on main.
-set(APP_MAIS_REVISION      36943a5456018a81ed4f9a7ef3a085cbbf2cca03)
+set(APP_MAIS_REVISION      1bd46860b6066784c63fade921974aa59cbe8cdb)
 
 # evan builds exactly one backend and one platform: GLFW on a desktop host,
 # OpenXR on Android (Meta headsets).

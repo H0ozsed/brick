@@ -80,7 +80,7 @@ backend** on Android for Meta headsets.
 
 ## Version
 
-The application pins evan `v2026.4.7` in `cmake/Dependencies.cmake`. The
+The application pins evan `v2026.4.22` in `cmake/Dependencies.cmake`. The
 shaders and textures are taken from the same pinned sources, so they follow
 the revision. To move to another release, change the revision there and
 rebuild; see "Update a library" in the [README](../README.md#update-a-library).

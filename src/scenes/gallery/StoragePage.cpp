@@ -53,9 +53,10 @@ namespace app::scenes::gallery
 		 * @brief The persistent storage of the page.
 		 *
 		 * Opened on first use, in the default file of guillaume
-		 * (`.guillaume-local-storage.db` in the working directory, which is
-		 * the directory of the executable on desktop). When the file cannot
-		 * be opened, the storage works in memory and isPersistent() is false.
+		 * (`guillaume/local-storage.db` in the per-user data directory of the
+		 * platform, for example `~/Library/Application Support` on macOS).
+		 * When the file cannot be opened, the storage works in memory and
+		 * isPersistent() is false.
 		 * @return The storage.
 		 */
 		guillaume::LocalStorage &localStorage(void)
