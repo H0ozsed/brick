@@ -115,6 +115,42 @@ namespace app::desktop
 
 		std::vector<Particle> _particles;
 
+		/// Act on a key (an evan key code; letters are their capital ASCII).
+		void press(std::int32_t code);
+		/// BRICK_KEYS="2:I,5:K": press keys at given seconds, for tests.
+		void playScriptedKeys(float deltaSeconds);
+		float _scriptTime		= 0.0f;
+		std::size_t _scriptNext = 0;
+
+		/// O, or 12 s without input: the board turns like a turntable.
+		void setBoardAngle(float angle);
+		glm::mat4 _boardBase { 1.0f };	  ///< _board before the turn
+		float _spin		 = 0.0f;
+		bool _turntable	 = false;
+		float _idle		 = 0.0f;
+
+		/// C: take the part and colour of the brick under the cursor.
+		void eyedropper(void);
+		/// V: paint the brick under the cursor with the current colour.
+		void paint(void);
+		/// Y: every brick also gets its mirror image across the board.
+		bool _mirror = false;
+		/// K: blow the bricks around the cursor apart.
+		void explode(void);
+		/// J: switch between sunset and night.
+		void setSky(bool night);
+		bool _night			   = false;
+		std::size_t _skyObject = 0;
+		glm::mat4 _skyPose { 1.0f };
+		float _skyWidth = 0.0f;
+		/// I: drop a random construction, brick by brick.
+		void inspire(void);
+		std::vector<brick::Brick> _queue;	 ///< Bricks still to drop in
+		float _queueTime = 0.0f;
+		/// Rebuild chrono, from the first brick placed.
+		float _chrono		= 0.0f;
+		bool _chronoRunning = false;
+
 		/// The sound effects, made by tools/make_sounds.py.
 		enum class Sound { Snap, Pop, Thud, Rumble, Fanfare };
 		void play(Sound sound, float pitch = 1.0f);

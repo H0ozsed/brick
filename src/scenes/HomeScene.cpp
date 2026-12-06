@@ -134,8 +134,14 @@ namespace app::scenes
 		auto parts = textBuilder.makeText(
 			_page, "Tab piece  1-6 couleur  F mal emboite",
 			theme::TypeRole::BodySmall, help);
+		auto tools = textBuilder.makeText(
+			_page, "C pipette  V peindre  Y symetrie  I inspiration",
+			theme::TypeRole::BodySmall, help);
 		auto physics = textBuilder.makeText(
-			_page, "G physique  P pousser  T seisme  M demo",
+			_page, "G physique  P pousser  T seisme  K boum",
+			theme::TypeRole::BodySmall, help);
+		auto show = textBuilder.makeText(
+			_page, "O plateau tournant  J nuit  M demo",
 			theme::TypeRole::BodySmall, help);
 		auto files = textBuilder.makeText(
 			_page, "F1 sauver  F2 publier  L charger  N vider",
@@ -150,8 +156,8 @@ namespace app::scenes
 			_page, " ", theme::TypeRole::BodyMedium,
 			guillaume::getActiveColor(SchemeColorRole::Primary));
 
-		_page->setEntities({ title, build, parts, physics, files, camera,
-							 _status, _message });
+		_page->setEntities({ title, build, parts, tools, physics, show, files,
+							 camera, _status, _message });
 
 		// Let the host loop update the status line while this scene is shown.
 		// The workshop puts its last event after "  >  ": show it below.

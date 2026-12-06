@@ -38,6 +38,7 @@ SERVER = os.environ.get("BRICK_SERVER", "http://127.0.0.1:8787").rstrip("/")
 BUILD_DIR = Path.home() / "Brick" / "builds"
 
 _results = queue.Queue()
+_last_rebuild = ""  # address of the build being rebuilt, for its scores
 
 
 def lines_to_build(lines, name, author):
@@ -128,6 +129,7 @@ def _latest_save():
 
 
 def _take_request(bridge):
+    global _last_rebuild
     request, argument = bridge.request, bridge.argument
     bridge.request = ""
     if not request:
@@ -158,8 +160,29 @@ def _take_request(bridge):
             return
         bridge.incoming = build_to_lines(_fetch(str(latest)))
         bridge.incoming_guided = False
+    elif request == "score":
+        # A rebuild from the site is finished: post the time to its board.
+        if not _last_rebuild.startswith(("http://", "https://")):
+            return
+        seconds = round(float(argument), 1)
+        url = _last_rebuild.rstrip("/") + "/scores"
+
+        def post_score():
+            request = urllib.request.Request(
+                url,
+                data=json.dumps({"name": author, "seconds": seconds}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                rank = json.loads(response.read(4096).decode("utf-8")).get("rank")
+            return (f"Score de {seconds} s envoye : {rank}e du classement", None, False)
+
+        _in_background(post_score)
     elif request in ("rebuild", "open"):
         guided = request == "rebuild"
+        if guided:
+            _last_rebuild = argument
         bridge.message = "Telechargement de la construction..."
         _in_background(
             lambda: ("Construction recue", build_to_lines(_fetch(argument)), guided)

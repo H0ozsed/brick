@@ -27,6 +27,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cctype>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -138,15 +139,40 @@ namespace app::desktop
 														  normal.z },
 						utility::math::Vector<float, 2> { flags.x, flags.y }, color);
 				}
-				// Counter-clockwise seen from outside: evan culls back faces.
-				if (flipWinding()) {
-					indices.insert(indices.end(),
-								   { first, first + 2, first + 1, first,
-									 first + 3, first + 2 });
-				} else {
+				// Counter-clockwise seen from outside, which evan draws as the
+				// front face: the order is fixed from `normal`, so callers may
+				// list the corners either way round.
+				const bool outward =
+					glm::dot(glm::cross(b - a, c - a), normal) >= 0.0f;
+				if (outward != flipWinding()) {
 					indices.insert(indices.end(),
 								   { first, first + 1, first + 2, first,
 									 first + 2, first + 3 });
+				} else {
+					indices.insert(indices.end(),
+								   { first, first + 2, first + 1, first,
+									 first + 3, first + 2 });
+				}
+			}
+
+			/// Upright cylinder from `base`, with a top cap.
+			void cylinder(const glm::vec3 &base, float radius, float height,
+						  std::uint32_t rgb, int segments)
+			{
+				const glm::vec3 top		  = base + glm::vec3(0, height, 0);
+				const Color32Bit color	  = shade(rgb, 1.0f);
+				const float step		  = 6.2831853f / static_cast<float>(segments);
+				for (int i = 0; i < segments; ++i) {
+					const float a0 = static_cast<float>(i) * step;
+					const float a1 = static_cast<float>(i + 1) * step;
+					const glm::vec3 r0(std::cos(a0) * radius, 0,
+									   std::sin(a0) * radius);
+					const glm::vec3 r1(std::cos(a1) * radius, 0,
+									   std::sin(a1) * radius);
+					quad(base + r0, base + r1, top + r1, top + r0,
+						 glm::normalize(r0 + r1), color);
+					// The cap, as a thin quad from the centre.
+					quad(top, top + r0, top + r1, top + r1, { 0, 1, 0 }, color);
 				}
 			}
 
@@ -180,46 +206,7 @@ namespace app::desktop
 			/// Stud standing on `base`.
 			void stud(const glm::vec3 &base, std::uint32_t rgb)
 			{
-				const glm::vec3 top = base + glm::vec3(0, StudHeight, 0);
-				const auto centre	= static_cast<std::uint32_t>(vertices.size());
-				const Color32Bit capColor = shade(rgb, 1.0f);
-				vertices.emplace_back(
-					utility::graphic::PositionF(top.x, top.y, top.z),
-					utility::math::Vector<float, 3> { 0, 1, 0 },
-					utility::math::Vector<float, 2> { flags.x, flags.y }, capColor);
-				for (int i = 0; i < StudSegments; ++i) {
-					const float a0 = static_cast<float>(i) * 6.2831853f
-						/ static_cast<float>(StudSegments);
-					const float a1 = static_cast<float>(i + 1) * 6.2831853f
-						/ static_cast<float>(StudSegments);
-					const glm::vec3 r0(std::cos(a0) * StudRadius, 0,
-									   std::sin(a0) * StudRadius);
-					const glm::vec3 r1(std::cos(a1) * StudRadius, 0,
-									   std::sin(a1) * StudRadius);
-					const float light = 1.0f;
-					quad(base + r0, base + r1, top + r1, top + r0,
-						 glm::normalize(r0 + r1), shade(rgb, light));
-				}
-				const auto ring = static_cast<std::uint32_t>(vertices.size());
-				for (int i = 0; i < StudSegments; ++i) {
-					const float a = static_cast<float>(i) * 6.2831853f
-						/ static_cast<float>(StudSegments);
-					vertices.emplace_back(
-						utility::graphic::PositionF(
-							top.x + std::cos(a) * StudRadius, top.y,
-							top.z + std::sin(a) * StudRadius),
-						utility::math::Vector<float, 3> { 0, 1, 0 },
-						utility::math::Vector<float, 2> { flags.x, flags.y }, capColor);
-				}
-				for (std::uint32_t i = 0; i < StudSegments; ++i) {
-					const std::uint32_t a = ring + i;
-					const std::uint32_t b = ring + (i + 1) % StudSegments;
-					if (flipWinding()) {
-						indices.insert(indices.end(), { centre, b, a });
-					} else {
-						indices.insert(indices.end(), { centre, a, b });
-					}
-				}
+				cylinder(base, StudRadius, StudHeight, rgb, StudSegments);
 			}
 
 			utility::graphic::Mesh build(void) const
@@ -241,10 +228,59 @@ namespace app::desktop
 								 height * 0.5f,
 								 static_cast<float>(part.depth) * 0.5f);
 			// A hair smaller than the cell so neighbours show a seam.
-			builder.box(glm::vec3(0), half * grow - glm::vec3(0.01f, 0, 0.01f),
-						rgb);
+			const glm::vec3 size = half * grow - glm::vec3(0.01f, 0, 0.01f);
+			int studRows		 = part.depth;
+			switch (part.shape) {
+				case brick::Shape::Round:
+					builder.cylinder(glm::vec3(0, -size.y, 0), 0.48f,
+									 size.y * 2.0f, rgb, 16);
+					break;
+				case brick::Shape::Slope: {
+					const glm::vec3 lo = -size;
+					const glm::vec3 hi = size;
+					const float low	   = lo.y + brick::PlateHeight;
+					const float ridge  = lo.z + 1.0f;
+					const Color32Bit c = shade(rgb, 1.0f);
+					builder.quad({ lo.x, lo.y, lo.z }, { hi.x, lo.y, lo.z },
+								 { hi.x, lo.y, hi.z }, { lo.x, lo.y, hi.z },
+								 { 0, -1, 0 }, c);
+					builder.quad({ lo.x, lo.y, lo.z }, { lo.x, hi.y, lo.z },
+								 { hi.x, hi.y, lo.z }, { hi.x, lo.y, lo.z },
+								 { 0, 0, -1 }, c);
+					builder.quad({ lo.x, hi.y, lo.z }, { lo.x, hi.y, ridge },
+								 { hi.x, hi.y, ridge }, { hi.x, hi.y, lo.z },
+								 { 0, 1, 0 }, c);
+					builder.quad({ lo.x, hi.y, ridge }, { lo.x, low, hi.z },
+								 { hi.x, low, hi.z }, { hi.x, hi.y, ridge },
+								 glm::normalize(glm::vec3(0, 1, 0.8f)), c);
+					builder.quad({ lo.x, lo.y, hi.z }, { hi.x, lo.y, hi.z },
+								 { hi.x, low, hi.z }, { lo.x, low, hi.z },
+								 { 0, 0, 1 }, c);
+					for (const float x: { lo.x, hi.x }) {
+						const glm::vec3 out(x < 0 ? -1.0f : 1.0f, 0, 0);
+						builder.quad({ x, lo.y, lo.z }, { x, lo.y, hi.z },
+									 { x, low, hi.z }, { x, low, lo.z }, out, c);
+						builder.quad({ x, low, lo.z }, { x, low, hi.z },
+									 { x, hi.y, ridge }, { x, hi.y, lo.z }, out,
+									 c);
+					}
+					studRows = 1;
+					break;
+				}
+				case brick::Shape::Tile:
+					builder.box(glm::vec3(0), size, rgb);
+					studRows = 0;
+					break;
+				case brick::Shape::Brick:
+					builder.box(glm::vec3(0), size, rgb);
+					break;
+			}
+			if (part.shape == brick::Shape::Round) {
+				builder.stud(glm::vec3(0, half.y * grow, 0), rgb);
+				return builder.build();
+			}
 			for (int x = 0; x < part.width; ++x) {
-				for (int z = 0; z < part.depth; ++z) {
+				for (int z = 0; z < studRows; ++z) {
 					builder.stud(glm::vec3(static_cast<float>(x) + 0.5f - half.x,
 										   half.y * grow,
 										   static_cast<float>(z) + 0.5f
@@ -440,6 +476,7 @@ namespace app::desktop
 		_board = glm::rotate(_board, glm::radians(66.0f), glm::vec3(1, 0, 0));
 		_board = glm::scale(_board, glm::vec3(scale));
 		_board = glm::translate(_board, glm::vec3(-half, 0, -half));
+		_boardBase	 = _board;
 		_boardPlaced = true;
 
 		std::cout << "[brick] board at distance " << distance << ", scale "
@@ -451,14 +488,222 @@ namespace app::desktop
 
 		// A sunset backdrop far behind the board, facing the camera.
 		const float skyDistance = std::min(farPlane * 0.85f, distance * 2.8f);
-		const float skyWidth	= 2.6f * skyDistance * tanHalf;
-		const auto sky			= _engine.addMesh(
-			   skyMesh(skyWidth, skyWidth, 0x2b4c8c, 0x8fb8e8, 0xf6c89a),
-			   "default_material", "mesh");
-		glm::mat4 skyPose = glm::translate(glm::mat4(1.0f),
-										   eye + ahead * skyDistance);
-		skyPose			  = glm::rotate(skyPose, yaw, glm::vec3(0, 1, 0));
-		_engine.setObjectTransform(sky, skyPose);
+		_skyWidth = 2.6f * skyDistance * tanHalf;
+		_skyPose  = glm::translate(glm::mat4(1.0f), eye + ahead * skyDistance);
+		_skyPose  = glm::rotate(_skyPose, yaw, glm::vec3(0, 1, 0));
+		setSky(false);
+	}
+
+	void Workshop::setSky(bool night)
+	{
+		_night = night;
+		removeObject(_skyObject);
+		_skyObject = night
+			? _engine.addMesh(
+				  skyMesh(_skyWidth, _skyWidth, 0x060a1e, 0x23295a, 0x6b3f78),
+				  "default_material", "mesh")
+			: _engine.addMesh(
+				  skyMesh(_skyWidth, _skyWidth, 0x2b4c8c, 0x8fb8e8, 0xf6c89a),
+				  "default_material", "mesh");
+		_engine.setObjectTransform(_skyObject, _skyPose);
+	}
+
+	void Workshop::playScriptedKeys(float deltaSeconds)
+	{
+		const char *script = std::getenv("BRICK_KEYS");
+		if (script == nullptr) {
+			return;
+		}
+		_scriptTime += deltaSeconds;
+		std::istringstream steps(script);
+		std::string step;
+		for (std::size_t index = 0; std::getline(steps, step, ','); ++index) {
+			float at	= 0.0f;
+			char letter = 0;
+			if (index < _scriptNext
+				|| std::sscanf(step.c_str(), "%f:%c", &at, &letter) != 2
+				|| _scriptTime < at) {
+				continue;
+			}
+			_scriptNext = index + 1;
+			std::cout << "[brick] key " << letter << " at " << _scriptTime
+					  << " s" << std::endl;
+			press(static_cast<std::int32_t>(
+				std::toupper(static_cast<unsigned char>(letter))));
+		}
+	}
+
+	void Workshop::setBoardAngle(float angle)
+	{
+		_spin			 = angle;
+		const float half = static_cast<float>(brick::BaseSize) * 0.5f;
+		_board = glm::translate(_boardBase, glm::vec3(half, 0, half));
+		_board = glm::rotate(_board, angle, glm::vec3(0, 1, 0));
+		_board = glm::translate(_board, glm::vec3(-half, 0, -half));
+		_engine.setObjectTransform(_baseObject, _board);
+		if (!_physics.running()) {
+			for (const Placed &placed: _placed) {
+				if (placed.age >= DropTime) {
+					_engine.setObjectTransform(
+						placed.object, _board * brick::restTransform(placed.brick));
+				}
+			}
+		}
+	}
+
+	void Workshop::eyedropper(void)
+	{
+		glm::vec3 point;
+		glm::vec3 normal;
+		int hit = -2;
+		if (!pick(point, normal, hit) || hit < 0) {
+			return;
+		}
+		const brick::Brick &b = _placed[static_cast<std::size_t>(hit)].brick;
+		_partIndex			  = partIndexOf(b.part);
+		_rotation			  = b.rot;
+		for (std::size_t i = 0; i < Palette.size(); ++i) {
+			if (Palette[i].rgb == (b.color & 0xffffff)) {
+				_colorIndex = i;
+			}
+		}
+		_message	 = "Pipette : " + b.part;
+		_messageTime = 2.0f;
+		play(Sound::Pop, 1.4f);
+	}
+
+	void Workshop::paint(void)
+	{
+		glm::vec3 point;
+		glm::vec3 normal;
+		int hit = -2;
+		if (_physics.running() || !pick(point, normal, hit) || hit < 0) {
+			return;
+		}
+		Placed &placed = _placed[static_cast<std::size_t>(hit)];
+		if (placed.brick.color == Palette[_colorIndex].rgb) {
+			return;
+		}
+		placed.brick.color = Palette[_colorIndex].rgb;
+		removeObject(placed.object);
+		placed.object = addObject(placed.brick, false);
+		puff(placed.brick, 6, false);
+		play(Sound::Snap, 1.35f);
+	}
+
+	void Workshop::explode(void)
+	{
+		glm::vec3 point;
+		glm::vec3 normal;
+		int hit = -2;
+		if (!pick(point, normal, hit)) {
+			return;
+		}
+		setPhysics(true);
+		constexpr float Radius = 7.0f;
+		for (std::size_t i = 0; i < _placed.size(); ++i) {
+			const glm::vec3 centre = glm::vec3(_physics.transform(i)[3]);
+			glm::vec3 away		   = centre - point;
+			const float distance   = glm::length(away);
+			if (distance > Radius) {
+				continue;
+			}
+			away = distance > 1e-3f ? away / distance : glm::vec3(0, 1, 0);
+			_physics.push(i, glm::normalize(away + glm::vec3(0, 0.8f, 0)),
+						  160.0f * (1.0f - distance / Radius) + 40.0f);
+		}
+		brick::Brick at;
+		at.x	 = static_cast<int>(point.x);
+		at.z	 = static_cast<int>(point.z);
+		at.y	 = static_cast<int>(point.y / brick::PlateHeight);
+		at.color = 0xffb347;
+		puff(at, 24, false);
+		play(Sound::Thud, 0.55f);
+		play(Sound::Rumble, 1.6f);
+		_message	 = "BOUM !";
+		_messageTime = 2.0f;
+	}
+
+	void Workshop::inspire(void)
+	{
+		clear();
+		static unsigned seed = 7;
+		seed				 = seed * 1103515245u + 12345u;
+		auto random			 = [](int range) {
+			 seed = seed * 1103515245u + 12345u;
+			 return static_cast<int>((seed >> 16) % static_cast<unsigned>(range));
+		};
+		const std::uint32_t wall = Palette[static_cast<std::size_t>(random(6))].rgb;
+		const std::uint32_t roof = Palette[static_cast<std::size_t>(random(4))].rgb;
+		std::vector<brick::Brick> bricks;
+		auto add = [&bricks](const char *part, int x, int y, int z, int rot,
+							 std::uint32_t color) {
+			brick::Brick b;
+			b.part	= part;
+			b.x		= x;
+			b.y		= y;
+			b.z		= z;
+			b.rot	= rot;
+			b.color = color;
+			bricks.push_back(b);
+		};
+		switch (random(3)) {
+			case 0: {	 // A little house with a sloped roof.
+				const int x0 = 6 + random(6);
+				const int z0 = 6 + random(6);
+				add("tile2x2", x0 + 3, 0, z0 - 2, 0, 0x8a8a8a);
+				for (int layer = 0; layer < 3; ++layer) {
+					const int y	   = layer * 3;
+					const int skip = layer % 2 == 0 ? 0 : 2;
+					for (int i = 0; i < 2; ++i) {
+						add("2x4", x0 + skip + i * 4 - (skip ? 2 : 0), y, z0, 90,
+							wall);
+						add("2x4", x0 + skip + i * 4 - (skip ? 2 : 0), y, z0 + 6,
+							90, wall);
+					}
+					add("2x4", x0, y, z0 + 2, 0, wall);
+					add("2x4", x0 + 6, y, z0 + 2, 0, wall);
+				}
+				for (int i = 0; i < 4; ++i) {
+					add("slope2x2", x0 + i * 2, 9, z0, 180, roof);
+					add("slope2x2", x0 + i * 2, 9, z0 + 6, 0, roof);
+					add("2x4", x0 + i * 2, 9, z0 + 2, 0, roof);
+				}
+				add("round1x1", x0 + 1, 12, z0 + 3, 0, 0xf4f4f4);
+				break;
+			}
+			case 1: {	 // A striped tower with a round top.
+				const int x0 = 9 + random(4);
+				const int z0 = 9 + random(4);
+				for (int layer = 0; layer < 7; ++layer) {
+					add("2x2", x0, layer * 3, z0, 0,
+						layer % 2 == 0 ? wall : 0xf4f4f4);
+					add("2x2", x0 + 2, layer * 3, z0, 0,
+						layer % 2 == 0 ? 0xf4f4f4 : wall);
+				}
+				add("round1x1", x0 + 1, 21, z0, 0, roof);
+				add("round1x1", x0 + 2, 21, z0 + 1, 0, roof);
+				break;
+			}
+			default: {	  // A stepped pyramid.
+				const int c = 12;
+				for (int level = 0; level < 5; ++level) {
+					const int r = 5 - level;
+					for (int x = c - r; x < c + r; x += 2) {
+						for (int z = c - r; z < c + r; z += 2) {
+							add("2x2", x, level * 3, z, 0,
+								level % 2 == 0 ? wall : roof);
+						}
+					}
+				}
+				add("round1x1", c, 15, c, 0, 0xf2cd37);
+				break;
+			}
+		}
+		_queue	   = bricks;
+		_queueTime = 0.0f;
+		_message   = "Inspiration : " + std::to_string(bricks.size()) + " briques";
+		_messageTime = 3.0f;
 	}
 
 	std::size_t Workshop::addObject(const brick::Brick &brick, bool ghost)
@@ -626,13 +871,43 @@ namespace app::desktop
 		puff(placed.brick, 8, false);
 		play(Sound::Snap,
 			 0.92f + 0.04f * static_cast<float>(_placed.size() % 5));
+
+		// Symmetry: the mirror image across the middle of the board.
+		if (_mirror && _guide.empty()) {
+			brick::Brick twin		  = _ghost;
+			const auto [width, depth] = brick::footprint(twin);
+			twin.x					  = brick::BaseSize - twin.x - width;
+			if (twin.rot == 90 || twin.rot == 270) {
+				twin.rot = (twin.rot + 180) % 360;
+			}
+			if (twin.x != _ghost.x) {
+				twin.y = stackHeight(twin.x, twin.z, width, depth);
+				Placed mirrored { twin, 0, 0.0f };
+				mirrored.object = addObject(twin, false);
+				_placed.push_back(mirrored);
+				puff(twin, 6, false);
+			}
+		}
+
 		if (!_guide.empty() && _guideStep < _guide.size()) {
+			if (!_chronoRunning && _guideStep == 0) {
+				_chronoRunning = true;
+				_chrono		   = 0.0f;
+			}
 			++_guideStep;
 			_message	 = _guideStep == _guide.size()
 					 ? "Bravo, construction terminee !"
 					 : "Bien joue, brique suivante";
 			_messageTime = 3.0f;
 			if (_guideStep == _guide.size()) {
+				_chronoRunning = false;
+				char text[64];
+				std::snprintf(text, sizeof(text),
+							  "Bravo ! Termine en %.1f s, score envoye", _chrono);
+				_message		 = text;
+				_messageTime	 = 8.0f;
+				_bridge.request	 = "score";
+				_bridge.argument = std::to_string(_chrono);
 				celebrate();
 			}
 		}
@@ -766,6 +1041,7 @@ namespace app::desktop
 	void Workshop::clear(void)
 	{
 		setPhysics(false);
+		_queue.clear();
 		for (const Placed &placed: _placed) {
 			removeObject(placed.object);
 		}
@@ -824,6 +1100,9 @@ namespace app::desktop
 		using utility::event::MouseMotionEvent;
 		using utility::event::MouseWheelEvent;
 
+		// Any input stops the turntable started by idleness.
+		_idle = 0.0f;
+
 		if (auto motion = std::dynamic_pointer_cast<MouseMotionEvent>(event)) {
 			const auto position = motion->getPosition();
 			_mouse				= glm::vec2(position.x, position.y);
@@ -853,8 +1132,14 @@ namespace app::desktop
 		if (!key || !key->getIsDownEvent() || key->getIsRepeatEvent()) {
 			return;
 		}
-		using Key = KeyboardEvent::KeyCode;
-		switch (key->getKeycode()) {
+		press(static_cast<std::int32_t>(key->getKeycode()));
+	}
+
+	void Workshop::press(std::int32_t code)
+	{
+		using Key = utility::event::KeyboardEvent::KeyCode;
+		const auto keycode = static_cast<Key>(code);
+		switch (keycode) {
 			case Key::Num1:
 			case Key::Num2:
 			case Key::Num3:
@@ -862,8 +1147,7 @@ namespace app::desktop
 			case Key::Num5:
 			case Key::Num6:
 				_colorIndex = static_cast<std::size_t>(
-					static_cast<std::int32_t>(key->getKeycode())
-					- static_cast<std::int32_t>(Key::Num1));
+					code - static_cast<std::int32_t>(Key::Num1));
 				break;
 			case Key::Tab:
 				_partIndex = (_partIndex + 1) % brick::Parts.size();
@@ -916,6 +1200,32 @@ namespace app::desktop
 				break;
 			case Key::M:
 				startDemo();
+				break;
+			case Key::O:
+				_turntable	 = !_turntable;
+				_message	 = _turntable ? "Plateau tournant" : "Plateau fixe";
+				_messageTime = 2.0f;
+				break;
+			case Key::C:
+				eyedropper();
+				break;
+			case Key::V:
+				paint();
+				break;
+			case Key::Y:
+				_mirror		 = !_mirror;
+				_message	 = _mirror ? "Symetrie : chaque brique a sa jumelle"
+									   : "Symetrie coupee";
+				_messageTime = 3.0f;
+				break;
+			case Key::K:
+				explode();
+				break;
+			case Key::J:
+				setSky(!_night);
+				break;
+			case Key::I:
+				inspire();
 				break;
 			default:
 				break;
@@ -970,6 +1280,8 @@ namespace app::desktop
 			bricks.push_back(b);
 		}
 		clear();
+		_chronoRunning = false;
+		_chrono		   = 0.0f;
 		if (guided) {
 			_guide	   = bricks;
 			_guideStep = 0;
@@ -1146,6 +1458,35 @@ namespace app::desktop
 										   _board * _physics.transform(i));
 			}
 		}
+		playScriptedKeys(deltaSeconds);
+
+		// Bricks of an inspiration drop in one by one.
+		if (!_queue.empty() && !_physics.running()) {
+			_queueTime += deltaSeconds;
+			while (!_queue.empty() && _queueTime >= 0.07f) {
+				_queueTime -= 0.07f;
+				Placed placed { _queue.front(), 0, 0.0f };
+				placed.object = addObject(placed.brick, false);
+				_placed.push_back(placed);
+				_queue.erase(_queue.begin());
+				play(Sound::Snap,
+					 0.85f + 0.06f * static_cast<float>(_placed.size() % 6));
+				if (_queue.empty()) {
+					puff(placed.brick, 10, false);
+				}
+			}
+		}
+
+		if (_chronoRunning) {
+			_chrono += deltaSeconds;
+		}
+
+		// Turntable: on with O, or after 12 s without input.
+		_idle += deltaSeconds;
+		if (_turntable || (_idle > 12.0f && _guide.empty())) {
+			setBoardAngle(_spin + deltaSeconds * 0.35f);
+		}
+
 		animate(deltaSeconds);
 		if (_physics.running() && _physics.brokenCount() > _lastBroken) {
 			_lastBroken = _physics.brokenCount();
@@ -1209,9 +1550,17 @@ namespace app::desktop
 					+ " liaisons cassees";
 			}
 		}
+		if (_mirror) {
+			line += " | SYMETRIE";
+		}
 		if (!_guide.empty()) {
 			line += " | etape " + std::to_string(std::min(_guideStep + 1, _guide.size()))
 				+ "/" + std::to_string(_guide.size());
+			if (_chronoRunning || _chrono > 0.0f) {
+				char text[32];
+				std::snprintf(text, sizeof(text), " | %.1f s", _chrono);
+				line += text;
+			}
 		}
 		if (_messageTime > 0.0f && !_message.empty()) {
 			line += "  >  " + _message;

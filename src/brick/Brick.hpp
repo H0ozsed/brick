@@ -50,22 +50,34 @@ namespace brick
 	/// Side of the base plate, in studs. The base covers [0, BaseSize)².
 	constexpr int BaseSize = 24;
 
+	/// How a part is shaped; every part collides as its box.
+	enum class Shape {
+		Brick,	  ///< Box with studs on top
+		Tile,	  ///< Box with a smooth top
+		Slope,	  ///< Wedge: one row of studs at z = 0, slope down to z = depth
+		Round,	  ///< Cylinder with one stud
+	};
+
 	/// A kind of brick: footprint in studs and height in plates.
 	struct Part {
 		std::string_view id;	///< Name used in the files, e.g. "2x4"
 		int width;				///< Studs along x before rotation
 		int depth;				///< Studs along z before rotation
 		int height;				///< Height in plates (3 for a brick)
+		Shape shape = Shape::Brick;
 	};
 
 	/// Every part the application knows, in palette order.
-	inline constexpr std::array<Part, 6> Parts { {
+	inline constexpr std::array<Part, 9> Parts { {
 		{ "1x1", 1, 1, 3 },
 		{ "1x2", 1, 2, 3 },
 		{ "1x4", 1, 4, 3 },
 		{ "2x2", 2, 2, 3 },
 		{ "2x4", 2, 4, 3 },
 		{ "plate2x4", 2, 4, 1 },
+		{ "slope2x2", 2, 2, 3, Shape::Slope },
+		{ "round1x1", 1, 1, 3, Shape::Round },
+		{ "tile2x2", 2, 2, 1, Shape::Tile },
 	} };
 
 	/**
