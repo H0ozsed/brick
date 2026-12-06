@@ -58,7 +58,9 @@ namespace app::scenes
 		private:
 		std::shared_ptr<guillaume::entities::View> _page;	 ///< Root column
 		std::shared_ptr<guillaume::entities::Text>
-			_status;	///< Line written by the script
+			_status;	///< State of the workshop
+		std::shared_ptr<guillaume::entities::Text>
+			_message;	 ///< Last event, after "  >  " in the status
 	};
 
 }	 // namespace app::scenes

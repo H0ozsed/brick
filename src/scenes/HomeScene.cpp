@@ -116,41 +116,51 @@ namespace app::scenes
 			guillaume::getActiveColor(SchemeColorRole::Surface), {});
 		_page->setAxis(entities::View::Axis::Vertical)
 			.setCrossAxisAlignment(entities::View::CrossAxisAlignment::Start)
-			.setSpacing(20.0f)
-			.setPadding(32.0f)
-			.setBorderRadius(28.0f);
+			.setSpacing(4.0f)
+			.setPadding(18.0f)
+			.setBorderRadius(20.0f);
 
 		// Children are owned by the column: their builders take it as the
-		// registry.
+		// registry. Short lines keep the panel narrow, beside the board.
 		entities::Text::Builder textBuilder(registry, *_page);
+		const auto help = guillaume::getActiveColor(
+			SchemeColorRole::OnSurfaceVariant);
 		auto title = textBuilder.makeText(
-			_page, "Brick", theme::TypeRole::HeadlineMedium,
-			guillaume::getActiveColor(SchemeColorRole::OnSurface));
-		auto controls = textBuilder.makeText(
-			_page,
-			"Clic : poser   X : enlever   R : tourner   Tab/molette : piece   "
-			"1-6 : couleur   F : mal emboite   Z : annuler",
-			theme::TypeRole::BodyMedium,
-			guillaume::getActiveColor(SchemeColorRole::OnSurfaceVariant));
+			_page, "Brick", theme::TypeRole::TitleLarge,
+			guillaume::getActiveColor(SchemeColorRole::Primary));
+		auto build = textBuilder.makeText(
+			_page, "Clic poser  X enlever  R tourner  Z annuler",
+			theme::TypeRole::BodySmall, help);
+		auto parts = textBuilder.makeText(
+			_page, "Tab piece  1-6 couleur  F mal emboite",
+			theme::TypeRole::BodySmall, help);
 		auto physics = textBuilder.makeText(
-			_page,
-			"G : physique   P : pousser   T : seisme   N : vider   "
-			"F1 : sauver   F2 : publier   L : charger",
-			theme::TypeRole::BodyMedium,
-			guillaume::getActiveColor(SchemeColorRole::OnSurfaceVariant));
+			_page, "G physique  P pousser  T seisme  M demo",
+			theme::TypeRole::BodySmall, help);
+		auto files = textBuilder.makeText(
+			_page, "F1 sauver  F2 publier  L charger  N vider",
+			theme::TypeRole::BodySmall, help);
 		auto camera = textBuilder.makeText(
-			_page, "Camera : clic droit + glisser, W A S D Q E",
-			theme::TypeRole::BodyMedium,
-			guillaume::getActiveColor(SchemeColorRole::OnSurfaceVariant));
+			_page, "Camera : clic droit + W A S D Q E",
+			theme::TypeRole::BodySmall, help);
 		_status = textBuilder.makeText(
-			_page, "Chargement...", theme::TypeRole::BodyLarge,
+			_page, "Chargement...", theme::TypeRole::LabelLarge,
 			guillaume::getActiveColor(SchemeColorRole::OnSurface));
+		_message = textBuilder.makeText(
+			_page, " ", theme::TypeRole::BodyMedium,
+			guillaume::getActiveColor(SchemeColorRole::Primary));
 
-		_page->setEntities({ title, controls, physics, camera, _status });
+		_page->setEntities({ title, build, parts, physics, files, camera,
+							 _status, _message });
 
 		// Let the host loop update the status line while this scene is shown.
+		// The workshop puts its last event after "  >  ": show it below.
 		context().showStatus = [this](const std::string &status) {
-			_status->setContent(status);
+			const auto split = status.find("  >  ");
+			_status->setContent(status.substr(0, split));
+			_message->setContent(split == std::string::npos
+									 ? std::string(" ")
+									 : status.substr(split + 5));
 		};
 		context().shownStatus.clear();
 	}
@@ -160,6 +170,7 @@ namespace app::scenes
 		context().showStatus = nullptr;
 		getEntityRegistry().clearEntities();
 		_status.reset();
+		_message.reset();
 		_page.reset();
 	}
 
