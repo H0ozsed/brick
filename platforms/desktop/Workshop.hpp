@@ -135,6 +135,7 @@ namespace app::desktop
 		std::vector<brick::Brick> _plan;
 		std::vector<std::size_t> _planObjects;	  ///< One ghost per plan brick
 		std::vector<bool> _planBuilt;
+		std::vector<bool> _planHeld;	///< Held once the plan is finished
 		std::size_t _defects = 0;
 		std::size_t _quakeBroken = 0;	 ///< Connections broken by the test
 		bool _quakeDone			 = false;

@@ -555,13 +555,13 @@ namespace app::desktop
 		for (const Placed &placed: _placed) {
 			top = std::max(top, placed.brick.y + brick::heightOf(placed.brick));
 		}
-		for (const auto *list: { &_guide, &_queue }) {
+		for (const auto *list: { &_guide, &_queue, &_plan }) {
 			for (const brick::Brick &b: *list) {
 				top = std::max(top, b.y + brick::heightOf(b));
 			}
 		}
 		const float height = static_cast<float>(top) * brick::PlateHeight;
-		setZoom(std::min(1.0f, 22.0f / (height * 2.2f + 8.0f)) + 0.02f);
+		setZoom(std::min(1.0f, 24.0f / (height * 2.8f + 10.0f)) + 0.02f);
 	}
 
 	void Workshop::setBoardAngle(float angle)
@@ -1124,6 +1124,39 @@ namespace app::desktop
 			return 1 + (b.y - 3) / 9;
 		}
 
+		/// Which bricks have a chain of studs down to the base plate.
+		std::vector<bool> supported(const std::vector<brick::Brick> &bricks)
+		{
+			std::vector<bool> held(bricks.size(), false);
+			std::vector<std::size_t> todo;
+			for (std::size_t i = 0; i < bricks.size(); ++i) {
+				if (bricks[i].y == 0 && !bricks[i].loose) {
+					held[i] = true;
+					todo.push_back(i);
+				}
+			}
+			while (!todo.empty()) {
+				const brick::Brick &a = bricks[todo.back()];
+				todo.pop_back();
+				const auto [aw, ad] = brick::footprint(a);
+				for (std::size_t j = 0; j < bricks.size(); ++j) {
+					const brick::Brick &b = bricks[j];
+					if (held[j] || b.loose) {
+						continue;
+					}
+					const auto [bw, bd] = brick::footprint(b);
+					const bool touching = b.y == a.y + brick::heightOf(a)
+						|| a.y == b.y + brick::heightOf(b);
+					if (touching && a.x < b.x + bw && b.x < a.x + aw
+						&& a.z < b.z + bd && b.z < a.z + ad) {
+						held[j] = true;
+						todo.push_back(j);
+					}
+				}
+			}
+			return held;
+		}
+
 		std::string phaseName(int key)
 		{
 			if (key == 1000) {
@@ -1258,6 +1291,7 @@ namespace app::desktop
 				- sorted.begin()));
 		}
 		_phaseDone	  = std::vector<bool>(_phaseNames.size(), false);
+		_planHeld	  = supported(plan);
 		_currentPhase = 0;
 
 		for (const brick::Brick &b: plan) {
@@ -1306,54 +1340,38 @@ namespace app::desktop
 		// Which plan bricks are built, which placed bricks are defects.
 		std::fill(_planBuilt.begin(), _planBuilt.end(), false);
 		_defects = 0;
-		for (Placed &placed: _placed) {
-			bool inPlan = false;
+		std::vector<std::size_t> match(_placed.size(), _plan.size());
+		for (std::size_t p = 0; p < _placed.size(); ++p) {
+			Placed &placed = _placed[p];
 			for (std::size_t i = 0; i < _plan.size(); ++i) {
 				if (!_planBuilt[i] && samePlace(placed.brick, _plan[i])
 					&& placed.brick.loose == _plan[i].loose) {
 					_planBuilt[i] = true;
-					inPlan		  = true;
+					match[p]	  = i;
 					break;
 				}
 			}
-			placed.defect = !inPlan;
-			if (!inPlan) {
+			placed.defect = match[p] == _plan.size();
+			if (placed.defect) {
 				++_defects;
 			}
 		}
 
-		// Overhangs: bricks with no chain of studs down to the base.
-		std::vector<bool> held(_placed.size(), false);
-		std::vector<std::size_t> todo;
-		for (std::size_t i = 0; i < _placed.size(); ++i) {
-			if (_placed[i].brick.y == 0 && !_placed[i].brick.loose) {
-				held[i] = true;
-				todo.push_back(i);
-			}
+		// Overhangs: a brick is flagged when nothing holds it down to the
+		// base although the finished plan would hold it, for instance a
+		// brick laid before the one under it. Parts the plan itself lets
+		// span (slabs between walls) are left to the engineer.
+		std::vector<brick::Brick> bricks;
+		for (const Placed &placed: _placed) {
+			bricks.push_back(placed.brick);
 		}
-		while (!todo.empty()) {
-			const brick::Brick &a = _placed[todo.back()].brick;
-			todo.pop_back();
-			const auto [aw, ad] = brick::footprint(a);
-			for (std::size_t j = 0; j < _placed.size(); ++j) {
-				const brick::Brick &b = _placed[j].brick;
-				if (held[j] || b.loose) {
-					continue;
-				}
-				const auto [bw, bd] = brick::footprint(b);
-				const bool touching = b.y == a.y + brick::heightOf(a)
-					|| a.y == b.y + brick::heightOf(b);
-				if (touching && a.x < b.x + bw && b.x < a.x + aw
-					&& a.z < b.z + bd && b.z < a.z + ad) {
-					held[j] = true;
-					todo.push_back(j);
-				}
-			}
-		}
-		_unsupported = 0;
-		for (std::size_t i = 0; i < _placed.size(); ++i) {
-			_placed[i].unsupported = !held[i];
-			if (!held[i]) {
+		const std::vector<bool> held = supported(bricks);
+		_unsupported				 = 0;
+		for (std::size_t p = 0; p < _placed.size(); ++p) {
+			const bool planned = match[p] < _plan.size();
+			_placed[p].unsupported = !held[p]
+				&& (!planned || _planHeld[match[p]]);
+			if (_placed[p].unsupported) {
 				++_unsupported;
 			}
 		}
