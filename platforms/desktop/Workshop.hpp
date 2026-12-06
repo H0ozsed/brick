@@ -94,6 +94,8 @@ namespace app::desktop
 			std::size_t object = 0;
 			float age		   = 10.0f;	   ///< Seconds since placed
 			bool defect		   = false;	   ///< Site mode: not in the plan
+			bool unsupported   = false;	   ///< Site mode: nothing holds it
+			std::uint32_t drawn = 0;	   ///< Colour of the current mesh
 		};
 
 		/// A bit of dust or confetti, in board space.
@@ -135,6 +137,54 @@ namespace app::desktop
 		std::vector<bool> _planBuilt;
 		std::size_t _defects = 0;
 		std::size_t _quakeBroken = 0;	 ///< Connections broken by the test
+		bool _quakeDone			 = false;
+
+		/// Work packages ("lots"): foundations, one per floor, roof.
+		std::vector<std::string> _phaseNames;
+		std::vector<std::size_t> _planPhase;	///< Phase of each plan brick
+		std::vector<bool> _phaseDone;
+		std::size_t _currentPhase = 0;
+
+		/// A punch-list item (U): a numbered flag planted in the model.
+		struct Reserve {
+			int id = 0;
+			glm::vec3 point { 0.0f };
+			std::size_t object = 0;
+			std::string note;
+		};
+		std::vector<Reserve> _reserves;
+		void addReserve(void);
+
+		/// Bricks with no chain of studs down to the base plate.
+		std::size_t _unsupported = 0;
+		/// 7: colour by reality, by work package or by status.
+		int _colorMode = 0;
+		/// 9 and 0: hide everything from this height up (plates).
+		int _cut = 90;
+
+		/// Site diary, in seconds since the site started.
+		struct Event {
+			float time;
+			std::string text;
+		};
+		std::vector<Event> _events;
+		float _siteTime = 0.0f;
+		void logEvent(const std::string &text);
+
+		std::size_t _nextObject = 0;	///< Blinking next brick of the plan
+		std::string _nextKey;
+		std::size_t _craneMast	= 0;	///< A tower crane beside the board
+		std::size_t _craneJib	= 0;
+		float _craneAngle		= 0.0f;
+
+		/// M in site mode or BRICK_DEMO=chantier: the site builds itself,
+		/// with two mistakes and a reserve, then the strength test and the
+		/// report.
+		void runSiteDemo(float deltaSeconds);
+		bool _siteDemo			  = false;
+		float _siteDemoTime		  = 0.0f;
+		std::size_t _siteDemoNext = 0;
+		int _siteDemoStage		  = 0;
 
 		/// Zoom of the board, 1 by default; - and = change it, loading a
 		/// tall build fits it with fitToBuild().

@@ -9,7 +9,7 @@ shift 2 || shift $#
 root=$(cd "$(dirname "$0")/.." && pwd)
 pkill -x brick || true
 sleep 0.5
-env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 "$root/build/bin/brick" "$@" \
+env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 BRICK_NO_BROWSER=1 "$root/build/bin/brick" "$@" \
 	> /tmp/brick-shot.log 2>&1 &
 sleep "$wait"
 xwd -name Brick -silent > /tmp/brick-shot.xwd

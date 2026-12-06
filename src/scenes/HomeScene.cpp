@@ -147,10 +147,10 @@ namespace app::scenes
 			_page, "F1 sauver  F2 publier  B explorer  L charger  N vider",
 			theme::TypeRole::BodySmall, help);
 		auto site = textBuilder.makeText(
-			_page, "Chantier : H plan  F3 rapport   Zoom : - =",
+			_page, "Chantier : U reserve  7 vue  9/0 coupe  H plan  F3 rapport",
 			theme::TypeRole::BodySmall, help);
 		auto camera = textBuilder.makeText(
-			_page, "Camera : clic droit + W A S D Q E",
+			_page, "Camera : clic droit + W A S D Q E   Zoom : - =",
 			theme::TypeRole::BodySmall, help);
 		_status = textBuilder.makeText(
 			_page, "Chargement...", theme::TypeRole::LabelLarge,

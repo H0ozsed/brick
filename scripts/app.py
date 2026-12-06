@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import host
+import site_report
 
 FORMAT = "brick-build/1"
 SERVER = os.environ.get("BRICK_SERVER", "http://127.0.0.1:8787").rstrip("/")
@@ -39,6 +40,7 @@ BUILD_DIR = Path.home() / "Brick" / "builds"
 
 _results = queue.Queue()
 _last_rebuild = ""  # address of the build being rebuilt, for its scores
+_site_name = "Chantier"  # name of the plan of the site mode
 
 
 def lines_to_build(lines, name, author):
@@ -112,7 +114,12 @@ def _publish(document):
 
 
 def _open_page(url):
-    """Show a page of the site in the default browser (desktop only)."""
+    """Show a page of the site in the default browser (desktop only).
+
+    BRICK_NO_BROWSER=1 turns it off, for automated runs (tools/shot.sh).
+    """
+    if os.environ.get("BRICK_NO_BROWSER") == "1":
+        return
     try:
         import webbrowser
 
@@ -204,18 +211,47 @@ def _take_request(bridge):
         # A site plan reaches the workshop with "#chantier" on its first line.
         prefix = "#chantier\n" if request == "chantier" else ""
         bridge.message = "Telechargement de la construction..."
-        _in_background(
-            lambda: ("Plan recu" if prefix else "Construction recue",
-                     prefix + build_to_lines(_fetch(argument)), guided)
-        )
+
+        def fetch_build():
+            global _site_name
+            document = _fetch(argument)
+            if prefix:
+                _site_name = str(document.get("name", "Chantier"))[:60]
+            return ("Plan recu : " + _site_name if prefix else "Construction recue",
+                    prefix + build_to_lines(document), guided)
+
+        _in_background(fetch_build)
     elif request == "report":
-        # Site mode: the workshop wrote the report, the script files it.
+        # Site mode: the workshop sends a brick-site/1 document; the script
+        # fills the names, files it as JSON and HTML, opens the page and
+        # posts it to the site's dashboard.
+        document = json.loads(argument)
+        document["name"] = _site_name
+        document["author"] = author
+        document["created"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         folder = Path.home() / "Brick" / "rapports"
         folder.mkdir(parents=True, exist_ok=True)
-        path = folder / f"chantier-{time.strftime('%Y%m%d-%H%M%S')}.md"
-        path.write_text(argument, encoding="utf-8")
-        bridge.message = f"Rapport de chantier : {path}"
-        _open_page(path.as_uri())
+        stem = folder / f"chantier-{time.strftime('%Y%m%d-%H%M%S')}"
+        stem.with_suffix(".json").write_text(json.dumps(document), encoding="utf-8")
+        page = stem.with_suffix(".html")
+        page.write_text(site_report.render(document), encoding="utf-8")
+        bridge.message = f"Rapport de chantier : {page}"
+
+        def post_site():
+            request = urllib.request.Request(
+                SERVER + "/api/sites", data=json.dumps(document).encode("utf-8"),
+                headers={"Content-Type": "application/json"}, method="POST")
+            try:
+                with urllib.request.urlopen(request, timeout=10) as response:
+                    url = SERVER + json.loads(response.read(4096))["url"]
+                _open_page(url)
+                return (f"Rapport envoye au suivi de chantier : {url}", None, False)
+            except Exception:
+                # No site running: the local page is the report.
+                _open_page(page.as_uri())
+                return (f"Rapport de chantier : {page}", None, False)
+
+        _in_background(post_site)
 
 
 def configure(settings):

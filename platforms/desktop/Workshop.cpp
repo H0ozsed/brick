@@ -1093,6 +1093,131 @@ namespace app::desktop
 		_site		 = false;
 		_defects	 = 0;
 		_quakeBroken = 0;
+		_quakeDone	 = false;
+		for (const Reserve &reserve: _reserves) {
+			removeObject(reserve.object);
+		}
+		_reserves.clear();
+		_events.clear();
+		_phaseNames.clear();
+		_planPhase.clear();
+		_phaseDone.clear();
+		_unsupported = 0;
+		_siteDemo	 = false;
+	}
+
+	namespace
+	{
+		/// Work package of a plan brick: roof for slopes and anything above
+		/// the walls, foundations on the base, then one per floor (three
+		/// brick heights).
+		int phaseKey(const brick::Brick &b, int roofFrom)
+		{
+			const brick::Part *part = brick::findPart(b.part);
+			if ((part != nullptr && part->shape == brick::Shape::Slope)
+				|| b.y >= roofFrom) {
+				return 1000;
+			}
+			if (b.y < 3) {
+				return 0;
+			}
+			return 1 + (b.y - 3) / 9;
+		}
+
+		std::string phaseName(int key)
+		{
+			if (key == 1000) {
+				return "Toiture";
+			}
+			if (key == 0) {
+				return "Fondations";
+			}
+			return key == 1 ? "Murs RDC" : "Niveau " + std::to_string(key - 1);
+		}
+
+		/// Colours of the work packages in the "par lot" view.
+		constexpr std::array<std::uint32_t, 6> PhaseColors { 0x8d6e63, 0x42a5f5,
+															  0x66bb6a, 0xab47bc,
+															  0x26c6da, 0xef5350 };
+
+		std::string escapeJson(const std::string &text)
+		{
+			std::string out;
+			for (const char c: text) {
+				if (c == '"' || c == '\\') {
+					out += '\\';
+					out += c;
+				} else if (static_cast<unsigned char>(c) < 0x20) {
+					out += ' ';
+				} else {
+					out += c;
+				}
+			}
+			return out;
+		}
+
+		std::string brickJson(const brick::Brick &b, const char *status)
+		{
+			std::ostringstream out;
+			out << "{\"part\":\"" << b.part << "\",\"x\":" << b.x << ",\"y\":"
+				<< b.y << ",\"z\":" << b.z << ",\"rot\":" << b.rot
+				<< ",\"color\":\"#" << hex(b.color) << "\""
+				<< (b.loose ? ",\"loose\":true" : "") << ",\"status\":\""
+				<< status << "\"}";
+			return out.str();
+		}
+
+		utility::graphic::Mesh pinMesh(int id)
+		{
+			MeshBuilder builder;
+			builder.flags = glm::vec2(0.0f, 1.0f);
+			builder.cylinder(glm::vec3(0), 0.07f, 2.6f, 0x37474f, 6);
+			// The flag, its colour cycling so neighbours stay apart.
+			const std::uint32_t flag = id % 2 == 0 ? 0xff9800 : 0xffc107;
+			builder.box(glm::vec3(0.45f, 2.3f, 0.0f), glm::vec3(0.45f, 0.28f, 0.04f),
+						flag);
+			builder.box(glm::vec3(0, 0.05f, 0), glm::vec3(0.22f, 0.05f, 0.22f),
+						0x37474f);
+			return builder.build();
+		}
+
+		/// A tower crane: the mast, then the jib that turns on top of it.
+		utility::graphic::Mesh craneMastMesh(void)
+		{
+			MeshBuilder builder;
+			const std::uint32_t yellow = 0xf6b800;
+			builder.box(glm::vec3(0, 0.4f, 0), glm::vec3(1.2f, 0.4f, 1.2f), 0x5d5d5d);
+			for (int i = 0; i < 12; ++i) {
+				const float y = 0.8f + static_cast<float>(i) * 1.1f;
+				builder.box(glm::vec3(0, y + 0.5f, 0), glm::vec3(0.38f, 0.5f, 0.38f),
+							i % 2 == 0 ? yellow : 0xe0a800);
+			}
+			builder.box(glm::vec3(0, 14.3f, 0), glm::vec3(0.6f, 0.5f, 0.6f), 0x37474f);
+			return builder.build();
+		}
+
+		utility::graphic::Mesh craneJibMesh(void)
+		{
+			MeshBuilder builder;
+			const std::uint32_t yellow = 0xf6b800;
+			builder.box(glm::vec3(5.5f, 0, 0), glm::vec3(7.5f, 0.25f, 0.3f), yellow);
+			builder.box(glm::vec3(-3.8f, -0.5f, 0), glm::vec3(1.0f, 0.6f, 0.6f),
+						0x5d5d5d);
+			builder.box(glm::vec3(0, 1.3f, 0), glm::vec3(0.2f, 1.3f, 0.2f), yellow);
+			builder.box(glm::vec3(10.0f, -3.0f, 0), glm::vec3(0.03f, 3.0f, 0.03f),
+						0x222222);
+			builder.box(glm::vec3(10.0f, -6.2f, 0), glm::vec3(0.35f, 0.25f, 0.35f),
+						0xd32f2f);
+			return builder.build();
+		}
+	}	 // namespace
+
+	void Workshop::logEvent(const std::string &text)
+	{
+		_events.push_back({ _siteTime, text });
+		if (_events.size() > 300) {
+			_events.erase(_events.begin());
+		}
 	}
 
 	void Workshop::startSite(const std::vector<brick::Brick> &plan)
@@ -1102,19 +1227,83 @@ namespace app::desktop
 		_showPlan  = true;
 		_plan	   = plan;
 		_planBuilt = std::vector<bool>(plan.size(), false);
+		_siteTime  = 0.0f;
+		_events.clear();
+		_colorMode = 0;
+		_cut	   = MaxHeight;
+
+		// Work packages. The roof starts at the first slope, if any.
+		int roofFrom = MaxHeight + 1;
+		for (const brick::Brick &b: plan) {
+			const brick::Part *part = brick::findPart(b.part);
+			if (part != nullptr && part->shape == brick::Shape::Slope) {
+				roofFrom = std::min(roofFrom, b.y);
+			}
+		}
+		std::vector<int> keys;
+		for (const brick::Brick &b: plan) {
+			keys.push_back(phaseKey(b, roofFrom));
+		}
+		std::vector<int> sorted = keys;
+		std::sort(sorted.begin(), sorted.end());
+		sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
+		_phaseNames.clear();
+		for (const int key: sorted) {
+			_phaseNames.push_back(phaseName(key));
+		}
+		_planPhase.clear();
+		for (const int key: keys) {
+			_planPhase.push_back(static_cast<std::size_t>(
+				std::lower_bound(sorted.begin(), sorted.end(), key)
+				- sorted.begin()));
+		}
+		_phaseDone	  = std::vector<bool>(_phaseNames.size(), false);
+		_currentPhase = 0;
+
 		for (const brick::Brick &b: plan) {
 			brick::Brick blueprint = b;
-			blueprint.color		   = 0x7fb2ff;
+			blueprint.color		   = 0x2f6fd6;
 			_planObjects.push_back(addObject(blueprint, true));
 		}
-		_message	 = "Chantier : " + std::to_string(plan.size())
-			+ " briques au plan, construis en suivant le bleu";
+		if (_craneMast == 0) {
+			_craneMast = _engine.addMesh(craneMastMesh(), "default_material", "mesh");
+			_craneJib  = _engine.addMesh(craneJibMesh(), "default_material", "mesh");
+		}
+		logEvent("Ouverture du chantier : " + std::to_string(plan.size())
+				 + " briques au plan, " + std::to_string(_phaseNames.size())
+				 + " lots");
+		_message	 = "Chantier ouvert : suis le plan bleu, lot par lot";
 		_messageTime = 5.0f;
 		fitToBuild();
 	}
 
+	void Workshop::addReserve(void)
+	{
+		glm::vec3 point;
+		glm::vec3 normal;
+		int hit = -2;
+		if (!_site || !pick(point, normal, hit)) {
+			return;
+		}
+		Reserve reserve;
+		reserve.id	   = static_cast<int>(_reserves.size()) + 1;
+		reserve.point  = point;
+		reserve.object = _engine.addMesh(pinMesh(reserve.id), "default_material",
+										 "mesh");
+		const char *notes[] = { "Joint a reprendre", "Aplomb a verifier",
+								"Element a nettoyer", "Finition a revoir",
+								"Controle du conducteur de travaux" };
+		reserve.note = notes[static_cast<std::size_t>(reserve.id - 1) % 5];
+		_reserves.push_back(reserve);
+		logEvent("Reserve n" + std::to_string(reserve.id) + " : " + reserve.note);
+		_message	 = "Reserve n" + std::to_string(reserve.id) + " posee";
+		_messageTime = 2.5f;
+		play(Sound::Pop, 0.8f);
+	}
+
 	void Workshop::evaluateSite(void)
 	{
+		// Which plan bricks are built, which placed bricks are defects.
 		std::fill(_planBuilt.begin(), _planBuilt.end(), false);
 		_defects = 0;
 		for (Placed &placed: _placed) {
@@ -1127,26 +1316,163 @@ namespace app::desktop
 					break;
 				}
 			}
+			placed.defect = !inPlan;
 			if (!inPlan) {
 				++_defects;
 			}
-			if (inPlan == placed.defect) {
-				// Defects are drawn tinted red, the others in their colour.
-				placed.defect		 = !inPlan;
-				brick::Brick drawn	 = placed.brick;
-				if (placed.defect) {
-					drawn.color = mix(drawn.color, 0xff1a1a, 0.65f);
-				}
-				removeObject(placed.object);
-				placed.object = addObject(drawn, false);
+		}
+
+		// Overhangs: bricks with no chain of studs down to the base.
+		std::vector<bool> held(_placed.size(), false);
+		std::vector<std::size_t> todo;
+		for (std::size_t i = 0; i < _placed.size(); ++i) {
+			if (_placed[i].brick.y == 0 && !_placed[i].brick.loose) {
+				held[i] = true;
+				todo.push_back(i);
 			}
 		}
-		const glm::mat4 hidden = glm::scale(glm::mat4(1.0f), glm::vec3(0.0f));
+		while (!todo.empty()) {
+			const brick::Brick &a = _placed[todo.back()].brick;
+			todo.pop_back();
+			const auto [aw, ad] = brick::footprint(a);
+			for (std::size_t j = 0; j < _placed.size(); ++j) {
+				const brick::Brick &b = _placed[j].brick;
+				if (held[j] || b.loose) {
+					continue;
+				}
+				const auto [bw, bd] = brick::footprint(b);
+				const bool touching = b.y == a.y + brick::heightOf(a)
+					|| a.y == b.y + brick::heightOf(b);
+				if (touching && a.x < b.x + bw && b.x < a.x + aw
+					&& a.z < b.z + bd && b.z < a.z + ad) {
+					held[j] = true;
+					todo.push_back(j);
+				}
+			}
+		}
+		_unsupported = 0;
+		for (std::size_t i = 0; i < _placed.size(); ++i) {
+			_placed[i].unsupported = !held[i];
+			if (!held[i]) {
+				++_unsupported;
+			}
+		}
+
+		// Colours, rebuilt only when they change.
+		for (Placed &placed: _placed) {
+			std::uint32_t colour = placed.brick.color & 0xffffff;
+			if (_colorMode == 2) {
+				colour = placed.defect	   ? 0xe53935
+					: placed.unsupported ? 0xff9800
+										 : 0x43a047;
+			} else {
+				if (_colorMode == 1) {
+					for (std::size_t i = 0; i < _plan.size(); ++i) {
+						if (samePlace(placed.brick, _plan[i])) {
+							colour = PhaseColors[_planPhase[i] % PhaseColors.size()];
+							break;
+						}
+					}
+				}
+				if (placed.defect) {
+					colour = mix(colour, 0xff1a1a, 0.65f);
+				} else if (placed.unsupported) {
+					colour = mix(colour, 0xff9800, 0.6f);
+				}
+			}
+			if (colour != placed.drawn) {
+				brick::Brick drawn = placed.brick;
+				drawn.color		   = colour;
+				removeObject(placed.object);
+				placed.object = addObject(drawn, false);
+				placed.drawn  = colour;
+			}
+		}
+
+		// Work packages: progress, the current one, and celebrations.
+		std::vector<std::size_t> total(_phaseNames.size(), 0);
+		std::vector<std::size_t> built(_phaseNames.size(), 0);
 		for (std::size_t i = 0; i < _plan.size(); ++i) {
-			const bool show = _showPlan && !_planBuilt[i] && !_physics.running();
+			++total[_planPhase[i]];
+			if (_planBuilt[i]) {
+				++built[_planPhase[i]];
+			}
+		}
+		_currentPhase = _phaseNames.size();
+		for (std::size_t p = 0; p < _phaseNames.size(); ++p) {
+			const bool done = built[p] == total[p];
+			if (done && !_phaseDone[p]) {
+				_phaseDone[p] = true;
+				logEvent("Lot termine : " + _phaseNames[p]);
+				_message	 = "Lot termine : " + _phaseNames[p] + " !";
+				_messageTime = 4.0f;
+				play(Sound::Fanfare);
+				celebrate();
+			}
+			if (!done && _currentPhase == _phaseNames.size()) {
+				_currentPhase = p;
+			}
+		}
+
+		// Drawing: plan ghosts, the cut, the next brick, reserves, crane.
+		const glm::mat4 hidden = glm::scale(glm::mat4(1.0f), glm::vec3(0.0f));
+		const bool still	   = !_physics.running();
+		for (std::size_t i = 0; i < _plan.size(); ++i) {
+			const bool show = _showPlan && !_planBuilt[i] && still
+				&& _plan[i].y < _cut;
 			_engine.setObjectTransform(
 				_planObjects[i],
 				show ? _board * brick::restTransform(_plan[i]) : hidden);
+		}
+		if (still) {
+			for (const Placed &placed: _placed) {
+				if (placed.age >= DropTime) {
+					_engine.setObjectTransform(
+						placed.object,
+						placed.brick.y < _cut
+							? _board * brick::restTransform(placed.brick)
+							: hidden);
+				}
+			}
+		}
+		std::size_t next = _plan.size();
+		for (std::size_t i = 0; i < _plan.size(); ++i) {
+			if (!_planBuilt[i] && _planPhase[i] == _currentPhase) {
+				next = i;
+				break;
+			}
+		}
+		if (next < _plan.size()) {
+			brick::Brick target = _plan[next];
+			target.color		= 0xffffff;
+			const std::string key = target.part;
+			if (key != _nextKey) {
+				removeObject(_nextObject);
+				_nextObject = addObject(target, true);
+				_nextKey	= key;
+			}
+			const bool on = still && _plan[next].y < _cut
+				&& std::fmod(_blinkTime, 0.9f) < 0.5f;
+			_engine.setObjectTransform(
+				_nextObject,
+				on ? _board * brick::restTransform(_plan[next]) : hidden);
+		} else if (_nextObject != 0) {
+			_engine.setObjectTransform(_nextObject, hidden);
+		}
+		for (const Reserve &reserve: _reserves) {
+			_engine.setObjectTransform(
+				reserve.object,
+				_board * glm::translate(glm::mat4(1.0f), reserve.point));
+		}
+		if (_craneMast != 0) {
+			const glm::mat4 base =
+				_board * glm::translate(glm::mat4(1.0f), glm::vec3(-3.0f, -1.2f, -2.5f));
+			_engine.setObjectTransform(_craneMast, base);
+			_engine.setObjectTransform(
+				_craneJib,
+				base * glm::translate(glm::mat4(1.0f), glm::vec3(0, 14.8f, 0))
+					* glm::rotate(glm::mat4(1.0f), _craneAngle,
+								  glm::vec3(0, 1, 0)));
 		}
 	}
 
@@ -1159,47 +1485,136 @@ namespace app::desktop
 			? 0
 			: static_cast<int>(100 * built / _plan.size());
 		std::ostringstream out;
-		out << "# Rapport de chantier\n\n"
-			<< "- Avancement : " << percent << " % (" << built << " / "
-			<< _plan.size() << " briques du plan)\n"
-			<< "- Malfacons : " << _defects
-			<< " brique(s) posee(s) hors plan ou de la mauvaise couleur\n"
-			<< "- Test de solidite (seisme) : "
-			<< (_quakeBroken == 0 && !_physics.running()
-					? std::string("pas encore fait (touche T)")
-					: std::to_string(_quakeBroken) + " liaison(s) cassee(s)")
-			<< "\n\n## Malfacons\n\n";
-		bool any = false;
-		for (const Placed &placed: _placed) {
-			if (placed.defect) {
-				any = true;
-				out << "- " << placed.brick.part << " en (" << placed.brick.x
-					<< ", " << placed.brick.z << "), hauteur " << placed.brick.y
-					<< " plaques" << (placed.brick.loose ? ", mal emboitee" : "")
-					<< "\n";
-			}
-		}
-		if (!any) {
-			out << "Aucune.\n";
-		}
-		out << "\n## Reste a construire\n\n";
-		std::size_t missing = 0;
-		for (std::size_t i = 0; i < _plan.size(); ++i) {
-			if (!_planBuilt[i]) {
-				if (++missing <= 30) {
-					out << "- " << _plan[i].part << " en (" << _plan[i].x << ", "
-						<< _plan[i].z << "), hauteur " << _plan[i].y
-						<< " plaques\n";
+		out << "{\"format\":\"brick-site/1\",\"name\":\"\",\"author\":\"\","
+			<< "\"created\":\"\",\"progress\":" << percent
+			<< ",\"built\":" << built << ",\"total\":" << _plan.size()
+			<< ",\"defects\":" << _defects << ",\"reserves\":"
+			<< _reserves.size() << ",\"unsupported\":" << _unsupported
+			<< ",\"quake\":{\"done\":" << (_quakeDone ? "true" : "false")
+			<< ",\"broken\":" << _quakeBroken << "},\"elapsed_seconds\":"
+			<< static_cast<int>(_siteTime * 10.0f) / 10.0 << ",\"phases\":[";
+		for (std::size_t p = 0; p < _phaseNames.size(); ++p) {
+			std::size_t total = 0;
+			std::size_t done  = 0;
+			for (std::size_t i = 0; i < _plan.size(); ++i) {
+				if (_planPhase[i] == p) {
+					++total;
+					done += _planBuilt[i] ? 1 : 0;
 				}
 			}
+			out << (p ? "," : "") << "{\"name\":\"" << escapeJson(_phaseNames[p])
+				<< "\",\"built\":" << done << ",\"total\":" << total << "}";
 		}
-		if (missing > 30) {
-			out << "- et " << missing - 30 << " autres\n";
+		out << "],\"defect_list\":[";
+		bool first = true;
+		for (const Placed &placed: _placed) {
+			if (placed.defect || placed.unsupported) {
+				const brick::Brick &b = placed.brick;
+				out << (first ? "" : ",") << "{\"part\":\"" << b.part
+					<< "\",\"x\":" << b.x << ",\"y\":" << b.y << ",\"z\":" << b.z
+					<< ",\"reason\":\""
+					<< (b.loose			   ? "mal emboitee"
+						: placed.defect ? "hors plan ou mauvaise couleur"
+										: "porte-a-faux")
+					<< "\"}";
+				first = false;
+			}
 		}
-		if (missing == 0) {
-			out << "Rien, le chantier est termine.\n";
+		out << "],\"reserve_list\":[";
+		for (std::size_t r = 0; r < _reserves.size(); ++r) {
+			const Reserve &reserve = _reserves[r];
+			out << (r ? "," : "") << "{\"id\":" << reserve.id
+				<< ",\"x\":" << static_cast<int>(reserve.point.x)
+				<< ",\"y\":" << static_cast<int>(reserve.point.y / brick::PlateHeight)
+				<< ",\"z\":" << static_cast<int>(reserve.point.z) << ",\"note\":\""
+				<< escapeJson(reserve.note) << "\"}";
 		}
+		out << "],\"events\":[";
+		for (std::size_t e = 0; e < _events.size(); ++e) {
+			out << (e ? "," : "") << "{\"t\":"
+				<< static_cast<int>(_events[e].time * 10.0f) / 10.0
+				<< ",\"text\":\"" << escapeJson(_events[e].text) << "\"}";
+		}
+		out << "],\"plan\":[";
+		for (std::size_t i = 0; i < _plan.size(); ++i) {
+			out << (i ? "," : "")
+				<< brickJson(_plan[i], _planBuilt[i] ? "built" : "missing");
+		}
+		out << "],\"placed\":[";
+		for (std::size_t i = 0; i < _placed.size(); ++i) {
+			const Placed &placed = _placed[i];
+			out << (i ? "," : "")
+				<< brickJson(placed.brick, placed.defect		 ? "defect"
+											 : placed.unsupported ? "unsupported"
+																  : "ok");
+		}
+		out << "]}";
 		return out.str();
+	}
+
+	void Workshop::runSiteDemo(float deltaSeconds)
+	{
+		_siteDemoTime += deltaSeconds;
+		const float every = 0.09f;
+		// Build up to 85 % of the plan, in plan order, with two mistakes.
+		const std::size_t stop = _plan.size() * 85 / 100;
+		while (_siteDemoStage == 0 && _siteDemoNext < stop
+			   && _siteDemoTime >= every * static_cast<float>(_siteDemoNext + 1)) {
+			brick::Brick b = _plan[_siteDemoNext];
+			if (_siteDemoNext == _plan.size() / 3) {
+				b.color = 0x1b2a34;	   // the wrong colour
+				logEvent("Brique posee dans la mauvaise couleur");
+			}
+			if (_siteDemoNext == _plan.size() * 2 / 3) {
+				b.loose	 = true;	// badly fitted
+				b.offset = glm::vec3(0.5f, 0.0f, 0.35f);
+				logEvent("Brique mal emboitee");
+			}
+			Placed placed { b, 0, 0.0f };
+			placed.object = addObject(b, false);
+			_placed.push_back(placed);
+			play(Sound::Snap, 0.85f + 0.05f * static_cast<float>(_siteDemoNext % 6));
+			if (_siteDemoNext == _plan.size() / 2 && !_placed.empty()) {
+				// A reserve on the brick just placed.
+				Reserve reserve;
+				reserve.id	   = static_cast<int>(_reserves.size()) + 1;
+				reserve.point  = brick::centreOf(b)
+					+ glm::vec3(0, brick::sizeOf(b).y * 0.5f, 0);
+				reserve.object = _engine.addMesh(pinMesh(reserve.id),
+												 "default_material", "mesh");
+				reserve.note = "Aplomb a verifier";
+				_reserves.push_back(reserve);
+				logEvent("Reserve n" + std::to_string(reserve.id) + " : "
+						 + reserve.note);
+			}
+			++_siteDemoNext;
+		}
+		const float built = every * static_cast<float>(stop);
+		if (_siteDemoStage == 0 && _siteDemoTime > built + 1.5f) {
+			_siteDemoStage = 1;
+			setPhysics(true);
+			_physics.setQuake(true);
+			_quakeDone = true;
+			play(Sound::Rumble);
+			logEvent("Test de solidite : seisme");
+			_message	 = "Test de solidite";
+			_messageTime = 3.0f;
+		}
+		if (_siteDemoStage == 1 && _siteDemoTime > built + 5.0f) {
+			_siteDemoStage = 2;
+			_physics.setQuake(false);
+		}
+		if (_siteDemoStage == 2 && _siteDemoTime > built + 7.0f) {
+			_siteDemoStage = 3;
+			logEvent("Fin du test : " + std::to_string(_quakeBroken)
+					 + " liaison(s) cassee(s)");
+			setPhysics(false);
+			_bridge.request	 = "report";
+			_bridge.argument = siteReport();
+			_siteDemo		 = false;
+			_message		 = "Demo terminee : rapport de chantier genere";
+			_messageTime	 = 6.0f;
+		}
 	}
 
 	void Workshop::setPhysics(bool enabled)
@@ -1330,6 +1745,10 @@ namespace app::desktop
 			case Key::T:
 				setPhysics(true);
 				_physics.setQuake(!_physics.quake());
+				if (_site && _physics.quake()) {
+					_quakeDone = true;
+					logEvent("Test de solidite : seisme");
+				}
 				if (_physics.quake()) {
 					play(Sound::Rumble);
 				}
@@ -1369,7 +1788,30 @@ namespace app::desktop
 				_bridge.request = "browse";
 				break;
 			case Key::M:
-				startDemo();
+				if (_site) {
+					// Restart the plan and let the site build itself.
+					const std::vector<brick::Brick> plan = _plan;
+					startSite(plan);
+					_siteDemo	   = true;
+					_siteDemoTime  = 0.0f;
+					_siteDemoNext  = 0;
+					_siteDemoStage = 0;
+					logEvent("Demo : le chantier se construit");
+				} else {
+					startDemo();
+				}
+				break;
+			case Key::U:
+				addReserve();
+				break;
+			case Key::Num7:
+				_colorMode = (_colorMode + 1) % 3;
+				break;
+			case Key::Num9:
+				_cut = std::max(3, _cut - 3);
+				break;
+			case Key::Num0:
+				_cut = std::min(MaxHeight, _cut + 3);
 				break;
 			case Key::O:
 				_turntable	 = !_turntable;
@@ -1452,6 +1894,11 @@ namespace app::desktop
 		// "#chantier" on the first line: the build is a plan for site mode.
 		if (lines.rfind("#chantier", 0) == 0) {
 			startSite(bricks);
+			// BRICK_DEMO=chantier: the site builds itself, for a presentation.
+			if (const char *demo = std::getenv("BRICK_DEMO");
+				demo != nullptr && std::string(demo) == "chantier") {
+				_siteDemo = true;
+			}
 			return;
 		}
 		clear();
@@ -1678,10 +2125,22 @@ namespace app::desktop
 		_thudCooldown = std::max(0.0f, _thudCooldown - deltaSeconds);
 		updateGhost();
 		if (_site) {
+			_siteTime += deltaSeconds;
+			_craneAngle += deltaSeconds * 0.25f;
 			if (_physics.running()) {
 				_quakeBroken = std::max(_quakeBroken, _physics.brokenCount());
 			}
+			if (_siteDemo) {
+				runSiteDemo(deltaSeconds);
+			}
 			evaluateSite();
+		} else {
+			const glm::mat4 hidden = glm::scale(glm::mat4(1.0f), glm::vec3(0.0f));
+			for (const std::size_t object: { _craneMast, _craneJib, _nextObject }) {
+				if (object != 0) {
+					_engine.setObjectTransform(object, hidden);
+				}
+			}
 		}
 
 		// The next brick of a rebuild blinks where it goes.
@@ -1714,8 +2173,8 @@ namespace app::desktop
 	std::string Workshop::status(void) const
 	{
 		std::string line = std::string(brick::Parts[_partIndex].id) + " "
-			+ Palette[_colorIndex].name + " | " + std::to_string(_placed.size())
-			+ " briques";
+			+ Palette[_colorIndex].name
+			+ (_site ? std::string() : " | " + std::to_string(_placed.size()) + " briques");
 		if (_rotation != 0) {
 			line += " | tournee " + std::to_string(_rotation);
 		}
@@ -1737,7 +2196,25 @@ namespace app::desktop
 				std::count(_planBuilt.begin(), _planBuilt.end(), true));
 			line += " | CHANTIER "
 				+ std::to_string(_plan.empty() ? 0 : 100 * built / _plan.size())
-				+ " % | " + std::to_string(_defects) + " malfacon(s)";
+				+ " %";
+			if (_currentPhase < _phaseNames.size()) {
+				line += " | " + _phaseNames[_currentPhase];
+			}
+			line += " | " + std::to_string(_defects) + " malf.";
+			if (_unsupported > 0) {
+				line += " | " + std::to_string(_unsupported) + " p-a-f";
+			}
+			if (!_reserves.empty()) {
+				line += " | " + std::to_string(_reserves.size()) + " res.";
+			}
+			if (_colorMode == 1) {
+				line += " | vue par lot";
+			} else if (_colorMode == 2) {
+				line += " | vue statut";
+			}
+			if (_cut < MaxHeight) {
+				line += " | coupe " + std::to_string(_cut / 3);
+			}
 		}
 		if (_mirror) {
 			line += " | SYMETRIE";
