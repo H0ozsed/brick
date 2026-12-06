@@ -932,14 +932,25 @@ namespace app::desktop
 		updateGhost();
 
 		// The next brick of a rebuild blinks where it goes.
-		if (!_guide.empty() && _guideStep < _guide.size() && _ghostValid
-			&& !_physics.running()) {
-			const brick::Brick &next = _guide[_guideStep];
-			const bool on = std::fmod(_messageTime + 100.0f, 0.8f) < 0.4f;
-			if (!samePlace(_ghost, next) && on) {
-				_engine.setObjectTransform(_ghostObject,
-										   _board * brick::restTransform(next));
+		_blinkTime += deltaSeconds;
+		const bool guiding = !_guide.empty() && _guideStep < _guide.size()
+			&& !_physics.running();
+		if (guiding) {
+			brick::Brick next = _guide[_guideStep];
+			next.color		  = 0xffffff;
+			const std::string key = next.part + "target";
+			if (key != _targetKey) {
+				removeObject(_targetObject);
+				_targetObject = addObject(next, true);
+				_targetKey	  = key;
 			}
+		}
+		if (_targetObject != 0) {
+			const bool on = guiding && std::fmod(_blinkTime, 0.8f) < 0.45f;
+			_engine.setObjectTransform(
+				_targetObject,
+				on ? _board * brick::restTransform(_guide[_guideStep])
+				   : glm::scale(glm::mat4(1.0f), glm::vec3(0.0f)));
 		}
 		_messageTime = std::max(0.0f, _messageTime - deltaSeconds);
 		if (_messageTime <= 0.0f && !_guide.empty()) {

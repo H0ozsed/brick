@@ -138,6 +138,9 @@ namespace app::desktop
 		/// Rebuild mode: the bricks to place, in order.
 		std::vector<brick::Brick> _guide;
 		std::size_t _guideStep = 0;
+		std::size_t _targetObject = 0;	  ///< Blinking next brick
+		std::string _targetKey;
+		float _blinkTime = 0.0f;
 
 		bool _demo			  = false;	  ///< The demo is running
 		float _demoTime		  = 0.0f;
