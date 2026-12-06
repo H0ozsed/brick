@@ -7,6 +7,7 @@ page with KPIs, work-package progress, defects, reserves and the site diary.
 Standard library only, so it also runs on a headset.
 """
 
+import base64
 import html
 
 
@@ -19,6 +20,16 @@ def _bar(done, total, colour):
     pct = 0 if not total else round(100 * done / total)
     return (f'<div class="bar"><div class="fill" style="width:{pct}%;'
             f'background:{colour}"></div></div><span class="pct">{pct} %</span>')
+
+
+def _sheet_section(sheet):
+    """The architect's sheet as an image: an SVG in <img> runs no script."""
+    if not sheet:
+        return ""
+    data = base64.b64encode(sheet.encode("utf-8")).decode("ascii")
+    return ("<section><h2>Plan d'architecte</h2><div class=\"sheet\">"
+            f"<img alt=\"Plan d'architecte\" src=\"data:image/svg+xml;base64,{data}\">"
+            "</div></section>")
 
 
 def render(doc, sheet=""):
@@ -82,7 +93,7 @@ ol.timeline {{ list-style:none; margin:0; padding:0 0 0 18px; border-left:3px so
 ol.timeline li {{ margin:0 0 8px; position:relative; }}
 ol.timeline li::before {{ content:""; position:absolute; left:-25px; top:7px; width:11px; height:11px; border-radius:50%; background:var(--accent); }}
 time {{ display:inline-block; width:54px; color:var(--muted); font-variant-numeric:tabular-nums; }}
-.sheet svg {{ width:100%; height:auto; border:1px solid var(--line); border-radius:8px; }}
+.sheet img {{ width:100%; height:auto; border:1px solid var(--line); border-radius:8px; }}
 footer {{ text-align:center; color:var(--muted); font-size:12px; margin:24px 0 40px; }}
 @media print {{ body {{ background:#fff; }} section, .kpi {{ break-inside:avoid; }} header {{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }} }}
 </style></head><body>
@@ -96,7 +107,7 @@ footer {{ text-align:center; color:var(--muted); font-size:12px; margin:24px 0 4
  <div class="kpi orange"><b>{doc.get("reserves", 0)}</b><span>Reserves ouvertes</span></div>
  <div class="kpi"><b>{_fmt_time(doc.get("elapsed_seconds"))}</b><span>Duree du chantier</span></div>
 </div>
-{"<section><h2>Plan d" + chr(39) + "architecte</h2><div class=\"sheet\">" + sheet + "</div></section>" if sheet else ""}
+{_sheet_section(sheet)}
 <section><h2>Avancement global</h2>{_bar(progress, 100, "#43a047").replace('class="bar"', 'class="bar big"')}</section>
 <section><h2>Avancement par lot</h2><table>{phases}</table></section>
 <section><h2>Test de solidite (seisme)</h2><p class="{quake_class}">{quake_text}</p></section>
