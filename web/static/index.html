@@ -9,6 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
 </head>
 <body data-page="explorer">
   <header class="topbar">
@@ -21,15 +29,25 @@
       <p>Explore les créations publiées depuis l'appli Brick, regarde-les en 3D et refais-les brique par brique.</p>
     </section>
 
+    <section id="daily" class="daily" aria-label="Construction du jour" hidden></section>
+
     <div class="toolbar">
       <input id="search" type="search" placeholder="Rechercher un nom ou un auteur…" aria-label="Rechercher" autocomplete="off">
       <label class="sort">Trier
         <select id="sort">
           <option value="new">Plus récentes</option>
+          <option value="likes">Plus aimées</option>
           <option value="old">Plus anciennes</option>
           <option value="big">Plus de briques</option>
         </select>
       </label>
+      <button id="random" class="btn accent" type="button">🎲 Au hasard</button>
+    </div>
+    <div id="chips" class="chips" role="group" aria-label="Taille">
+      <button type="button" class="chip" data-size="all" aria-pressed="true">Toutes</button>
+      <button type="button" class="chip" data-size="small" aria-pressed="false">Petites <small>≤ 15</small></button>
+      <button type="button" class="chip" data-size="medium" aria-pressed="false">Moyennes <small>16–30</small></button>
+      <button type="button" class="chip" data-size="large" aria-pressed="false">Grandes <small>31+</small></button>
     </div>
 
     <p id="status" class="status">Chargement…</p>

@@ -26,17 +26,29 @@ STATIC_DIR = os.path.join(ROOT, "static")
 DATA_DIR = os.path.join(ROOT, "data")
 
 FORMAT = "brick-build/1"
-PARTS = {"1x1", "1x2", "1x4", "2x2", "2x4", "plate2x4"}
+# part -> (largeur x, profondeur z, hauteur en plaques), avant rotation.
+PART_SIZES = {
+    "1x1": (1, 1, 3), "1x2": (1, 2, 3), "1x4": (1, 4, 3),
+    "2x2": (2, 2, 3), "2x4": (2, 4, 3), "plate2x4": (2, 4, 1),
+    "slope2x2": (2, 2, 3), "round1x1": (1, 1, 3), "tile2x2": (2, 2, 1),
+}
+PARTS = set(PART_SIZES)
 ROTS = {0, 90, 180, 270}
 MAX_BRICKS = 5000
 MAX_BODY = 2 * 1024 * 1024
 MAX_NAME = 60
 MAX_AUTHOR = 40
+MAX_SCORE_NAME = 30
+MAX_SCORES = 20
+MIN_SECONDS = 1
+MAX_SECONDS = 36000
 
 ID_RE = re.compile(r"^[0-9a-f]{8}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 _write_lock = threading.Lock()
+# Serialise les lectures-modifications-ecritures d'un fichier (likes, scores).
+_update_lock = threading.Lock()
 
 
 def now_iso(delta_minutes=0):
@@ -98,7 +110,90 @@ def summary(build_id, build):
         "created": build.get("created", ""),
         "brick_count": len(bricks),
         "colors": colors,
+        "likes": likes_of(build),
+        "best_seconds": best_seconds(build),
     }
+
+
+# --------------------------------------------------------------------------
+# Likes et scores du defi chrono
+# --------------------------------------------------------------------------
+
+def likes_of(build):
+    n = build.get("likes", 0)
+    return n if _is_int(n) and n >= 0 else 0
+
+
+def _score_key(sc):
+    return (sc["seconds"], str(sc.get("date", "")))
+
+
+def scores_of(build):
+    """Scores valides d'une construction, du meilleur au moins bon."""
+    scores = build.get("scores")
+    if not isinstance(scores, list):
+        return []
+    ok = [sc for sc in scores if isinstance(sc, dict)
+          and isinstance(sc.get("seconds"), (int, float))
+          and not isinstance(sc.get("seconds"), bool)]
+    return sorted(ok, key=_score_key)
+
+
+def best_seconds(build):
+    scores = scores_of(build)
+    return scores[0]["seconds"] if scores else None
+
+
+def add_like(build_id):
+    """Ajoute un like. Retourne le nouveau total, ou None si introuvable."""
+    with _update_lock:
+        build = load_build(build_id)
+        if build is None:
+            return None
+        build.pop("id", None)
+        build["likes"] = likes_of(build) + 1
+        save_build(build_id, build)
+        return build["likes"]
+
+
+def validate_score(data):
+    if not isinstance(data, dict):
+        raise Invalid("le corps doit etre un objet JSON")
+    name = data.get("name")
+    if name is None:
+        name = ""
+    if not isinstance(name, str):
+        raise Invalid("name doit etre une chaine")
+    name = " ".join(name.split()) or "Anonyme"
+    if len(name) > MAX_SCORE_NAME:
+        raise Invalid("name depasse %d caracteres" % MAX_SCORE_NAME)
+    seconds = data.get("seconds")
+    if (isinstance(seconds, bool) or not isinstance(seconds, (int, float))
+            or seconds != seconds or not MIN_SECONDS <= seconds <= MAX_SECONDS):
+        raise Invalid("seconds doit etre un nombre entre %d et %d"
+                      % (MIN_SECONDS, MAX_SECONDS))
+    return {"name": name, "seconds": round(float(seconds), 2), "date": now_iso()}
+
+
+def add_score(build_id, score):
+    """Enregistre un score. Retourne le rang (1 = meilleur), ou None."""
+    with _update_lock:
+        build = load_build(build_id)
+        if build is None:
+            return None
+        build.pop("id", None)
+        scores = scores_of(build)
+        rank = 1 + sum(1 for sc in scores if sc["seconds"] <= score["seconds"])
+        scores.append(score)
+        scores.sort(key=_score_key)
+        build["scores"] = scores[:MAX_SCORES]
+        save_build(build_id, build)
+        return rank
+
+
+def public_scores(build):
+    return [{"name": str(sc.get("name", "Anonyme")), "seconds": sc["seconds"],
+             "date": str(sc.get("date", ""))} for sc in scores_of(build)]
 
 
 def list_builds():
@@ -264,20 +359,112 @@ def seed_car():
     return bricks
 
 
-def seed_if_empty():
+def seed_chalet():
+    bricks = []
+    grass, wood, door, roof, ridge, glass = (
+        "#4b9f4a", "#a0522d", "#5c3317", "#c91a09", "#720e0f", "#9fc3e9")
+    # Socle 4x4
+    for x in (0, 2):
+        bricks.append(_b("plate2x4", x, 0, 0, 0, grass))
+    # Murs sur deux rangees, porte et fenetre en facade
+    for row, y in enumerate((1, 4)):
+        bricks.append(_b("1x4", 0, y, 0, 0, wood))
+        bricks.append(_b("1x4", 3, y, 0, 0, wood))
+        bricks.append(_b("1x2", 1, y, 0, 90, door if row == 0 else glass))
+        bricks.append(_b("1x2", 1, y, 3, 90, wood))
+    # Toit a deux pentes : le cote bas vers -x (270) et vers +x (90)
+    for z in (0, 2):
+        bricks.append(_b("slope2x2", 0, 7, z, 270, roof))
+        bricks.append(_b("slope2x2", 2, 7, z, 90, roof))
+    # Faitage lisse
+    bricks.append(_b("tile2x2", 1, 10, 0, 0, ridge))
+    bricks.append(_b("tile2x2", 1, 10, 2, 0, ridge))
+    return bricks
+
+
+def seed_rocket():
+    bricks = []
+    pad, white, red, orange, flame = "#6d6e5c", "#f4f4f4", "#c91a09", "#fe8a18", "#f2cd37"
+    # Pas de tir 4x4
+    for x in (0, 2):
+        bricks.append(_b("plate2x4", x, 0, 0, 0, pad))
+    # Corps
+    for i in range(5):
+        bricks.append(_b("2x2", 1, 1 + i * 3, 1, 0, white if i % 2 == 0 else red))
+    # Propulseurs ronds autour du corps
+    for x, z in ((0, 1), (3, 2), (2, 0), (1, 3)):
+        bricks.append(_b("round1x1", x, 1, z, 0, flame))
+        bricks.append(_b("round1x1", x, 4, z, 0, orange))
+    # Coiffe
+    for x, z in ((1, 1), (2, 1), (1, 2), (2, 2)):
+        bricks.append(_b("round1x1", x, 16, z, 0, red))
+    bricks.append(_b("round1x1", 1, 19, 1, 0, white))
+    return bricks
+
+
+def seed_garden():
+    bricks = []
+    grass, path, water, trunk, leaf, stem = (
+        "#4b9f4a", "#e4cd9e", "#5a93db", "#5c3317", "#237841", "#237841")
+    # Pelouse 8x8
+    for x in (0, 2, 4, 6):
+        for z in (0, 4):
+            bricks.append(_b("plate2x4", x, 0, z, 0, grass))
+    # Allee de dalles lisses
+    for z in (0, 2, 4, 6):
+        bricks.append(_b("tile2x2", 3, 1, z, 0, path))
+    # Bassin
+    bricks.append(_b("tile2x2", 0, 1, 3, 0, water))
+    # Fleurs : une tige ronde et une fleur ronde
+    for (x, z), petal in (((0, 1), "#e85b9b"), ((1, 6), "#f2cd37"),
+                          ((6, 1), "#c91a09"), ((7, 7), "#a83d9a")):
+        bricks.append(_b("round1x1", x, 1, z, 0, stem))
+        bricks.append(_b("round1x1", x, 4, z, 0, petal))
+    # Arbre
+    bricks.append(_b("1x1", 6, 1, 5, 0, trunk))
+    bricks.append(_b("1x1", 6, 4, 5, 0, trunk))
+    bricks.append(_b("2x2", 5, 7, 4, 0, leaf))
+    bricks.append(_b("slope2x2", 5, 10, 4, 0, leaf))
+    return bricks
+
+
+def _count_builds():
+    try:
+        return [n for n in os.listdir(DATA_DIR)
+                if n.endswith(".json") and not n.startswith(".")]
+    except OSError:
+        return []
+
+
+def seed():
+    """Ajoute des exemples : les 3 classiques si le dossier est vide, puis
+    3 exemples avec les nouvelles pieces s'il y a moins de 6 constructions."""
     os.makedirs(DATA_DIR, exist_ok=True)
-    if any(n.endswith(".json") and not n.startswith(".") for n in os.listdir(DATA_DIR)):
-        return
-    seeds = [
-        ("Petite maison", "Ethaniel", seed_house(), 30),
-        ("Tour", "Camille", seed_tower(), 20),
-        ("Voiture", "Nour", seed_car(), 10),
-    ]
-    for name, author, bricks, age in seeds:
-        build = {"format": FORMAT, "name": name, "author": author,
-                 "created": now_iso(age), "bricks": bricks}
-        save_build(new_id(), validate(build))
-    print("Brick Explorer : 3 constructions d'exemple ajoutees dans", DATA_DIR)
+    added = 0
+    if not _count_builds():
+        for name, author, bricks, age in [
+                ("Petite maison", "Ethaniel", seed_house(), 30),
+                ("Tour", "Camille", seed_tower(), 20),
+                ("Voiture", "Nour", seed_car(), 10)]:
+            build = {"format": FORMAT, "name": name, "author": author,
+                     "created": now_iso(age), "bricks": bricks}
+            save_build(new_id(), validate(build))
+            added += 1
+    if len(_count_builds()) < 6:
+        names = {b["name"] for b in list_builds()}
+        for name, author, bricks, age in [
+                ("Chalet", "Lina", seed_chalet(), 8),
+                ("Fusée", "Sacha", seed_rocket(), 6),
+                ("Jardin", "Malo", seed_garden(), 4)]:
+            if name in names:
+                continue
+            build = {"format": FORMAT, "name": name, "author": author,
+                     "created": now_iso(age), "bricks": bricks}
+            save_build(new_id(), validate(build))
+            added += 1
+    if added:
+        print("Brick Explorer : %d constructions d'exemple ajoutees dans %s"
+              % (added, DATA_DIR))
 
 
 # --------------------------------------------------------------------------
@@ -348,9 +535,20 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/builds" or path == "/api/builds/":
             return self.send_json(200, {"builds": list_builds()})
         if path.startswith("/api/builds/"):
-            build = load_build(path[len("/api/builds/"):])
+            parts = path[len("/api/builds/"):].strip("/").split("/")
+            if len(parts) == 2 and parts[1] == "scores":
+                build = load_build(parts[0])
+                if build is None:
+                    return self.send_json(404, {"error": "construction introuvable"})
+                return self.send_json(200, {"scores": public_scores(build)})
+            if len(parts) != 1:
+                return self.send_json(404, {"error": "route inconnue"})
+            build = load_build(parts[0])
             if build is None:
                 return self.send_json(404, {"error": "construction introuvable"})
+            build["likes"] = likes_of(build)
+            build["best_seconds"] = best_seconds(build)
+            build.pop("scores", None)
             return self.send_json(200, build)
         if path.startswith("/api/"):
             return self.send_json(404, {"error": "route inconnue"})
@@ -371,19 +569,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
+        if path.startswith("/api/builds/") and path.strip("/") != "api/builds":
+            return self.post_sub(path)
         if path not in ("/api/builds", "/api/builds/"):
             return self.send_json(404, {"error": "route inconnue"})
-        try:
-            length = int(self.headers.get("Content-Length", ""))
-        except ValueError:
-            return self.send_json(411, {"error": "Content-Length requis"})
-        if length < 0 or length > MAX_BODY:
-            return self.send_json(413, {"error": "corps trop gros (max 2 Mo)"})
-        raw = self.rfile.read(length)
-        try:
-            data = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
-            return self.send_json(400, {"error": "JSON invalide"})
+        data = self.read_json()
+        if data is None:
+            return
         try:
             build = validate(data)
         except Invalid as e:
@@ -391,6 +583,59 @@ class Handler(BaseHTTPRequestHandler):
         build_id = new_id()
         save_build(build_id, build)
         return self.send_json(201, {"id": build_id, "url": "/build/" + build_id})
+
+    def post_sub(self, path):
+        parts = path[len("/api/builds/"):].strip("/").split("/")
+        if len(parts) != 2 or parts[1] not in ("like", "scores"):
+            return self.send_json(404, {"error": "route inconnue"})
+        build_id, action = parts
+        if not ID_RE.match(build_id) or not os.path.exists(build_path(build_id)):
+            return self.send_json(404, {"error": "construction introuvable"})
+        if action == "like":
+            # Le corps eventuel est ignore, mais on le consomme.
+            try:
+                length = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                length = 0
+            if 0 < length <= MAX_BODY:
+                self.rfile.read(length)
+            likes = add_like(build_id)
+            if likes is None:
+                return self.send_json(404, {"error": "construction introuvable"})
+            return self.send_json(200, {"likes": likes})
+        data = self.read_json(max_body=4096)
+        if data is None:
+            return
+        try:
+            score = validate_score(data)
+        except Invalid as e:
+            return self.send_json(400, {"error": str(e)})
+        rank = add_score(build_id, score)
+        if rank is None:
+            return self.send_json(404, {"error": "construction introuvable"})
+        return self.send_json(201, {"rank": rank})
+
+    def read_json(self, max_body=MAX_BODY):
+        """Lit le corps JSON. En cas d'erreur, repond et retourne None.
+        Un corps JSON qui n'est pas un objet est refuse ici."""
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            self.send_json(411, {"error": "Content-Length requis"})
+            return None
+        if length < 0 or length > max_body:
+            self.send_json(413, {"error": "corps trop gros (max %d octets)" % max_body})
+            return None
+        raw = self.rfile.read(length)
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            self.send_json(400, {"error": "JSON invalide"})
+            return None
+        if not isinstance(data, dict):
+            self.send_json(400, {"error": "le corps doit etre un objet JSON"})
+            return None
+        return data
 
 
 def main():
@@ -407,7 +652,7 @@ def main():
 
     mimetypes.add_type("text/javascript", ".js")
     mimetypes.add_type("text/css", ".css")
-    seed_if_empty()
+    seed()
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.daemon_threads = True
     print("Brick Explorer sur http://%s:%d/" % (args.host, args.port))

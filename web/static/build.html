@@ -28,6 +28,7 @@
     <section class="viewer-col">
       <div id="viewer" class="viewer" tabindex="-1">
         <p id="viewer-msg" class="viewer-msg">Chargement de la construction…</p>
+        <button id="spin" class="viewer-toggle" type="button" aria-pressed="true" hidden>⟳ Rotation auto</button>
       </div>
       <div class="steps">
         <button id="play" class="btn icon" type="button" aria-label="Lecture">▶</button>
@@ -40,21 +41,41 @@
     <aside class="side">
       <h1 id="title">…</h1>
       <p class="meta"><span id="author"></span> · <span id="count"></span> · <span id="date"></span></p>
-      <div id="swatches" class="swatches"></div>
+      <div class="side-row">
+        <div id="swatches" class="swatches"></div>
+        <div id="like-slot" class="like-slot"></div>
+      </div>
 
       <div class="actions">
         <button id="btn-3d" class="btn primary" type="button">Voir en 3D</button>
         <button id="btn-rebuild" class="btn accent" type="button">Refaire dans l'appli</button>
-        <button id="btn-download" class="btn" type="button">Télécharger le fichier</button>
+        <div class="actions-row">
+          <button id="btn-share" class="btn" type="button">Partager</button>
+          <button id="btn-download" class="btn" type="button">Télécharger le fichier</button>
+        </div>
       </div>
 
       <div id="rebuild" class="rebuild" hidden>
         <p>Lance cette commande depuis le dossier de l'appli Brick pour refaire la construction étape par étape :</p>
         <div class="cmd">
-          <code id="cmd"></code>
-          <button id="copy" class="btn small" type="button">Copier</button>
+          <code class="cmd-text"></code>
+          <button class="btn small copy-cmd" type="button">Copier</button>
         </div>
       </div>
+
+      <section class="chrono" aria-labelledby="chrono-title">
+        <div class="chrono-head">
+          <h2 id="chrono-title">⏱ Défi chrono</h2>
+          <button id="scores-refresh" class="btn small" type="button" aria-label="Actualiser le classement">↻</button>
+        </div>
+        <p>Refais cette construction dans l'appli le plus vite possible. L'appli te chronomètre et envoie ton temps ici à la fin.</p>
+        <div class="cmd">
+          <code class="cmd-text"></code>
+          <button class="btn small copy-cmd" type="button">Copier</button>
+        </div>
+        <ol id="scores" class="scores"></ol>
+        <p id="scores-empty" class="scores-empty" hidden>Personne n'a encore relevé le défi. À toi de jouer !</p>
+      </section>
     </aside>
   </main>
 
