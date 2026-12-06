@@ -39,6 +39,7 @@
  */
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -87,7 +88,28 @@ namespace app::desktop
 		struct Placed {
 			brick::Brick brick;
 			std::size_t object = 0;
+			float age		   = 10.0f;	   ///< Seconds since placed
 		};
+
+		/// A bit of dust or confetti, in board space.
+		struct Particle {
+			std::size_t object	= 0;
+			std::uint32_t color = 0;
+			glm::vec3 position { 0.0f };
+			glm::vec3 velocity { 0.0f };
+			float spin = 0.0f;
+			float size = 0.2f;
+			float life = 0.0f;
+		};
+
+		/// Throw `count` particles from under a brick, or confetti.
+		void puff(const brick::Brick &from, int count, bool confetti);
+		/// Confetti over the board, when a rebuild is finished.
+		void celebrate(void);
+		/// Drop-in of new bricks and particles.
+		void animate(float deltaSeconds);
+
+		std::vector<Particle> _particles;
 
 		void placeBoard(void);
 		std::size_t addObject(const brick::Brick &brick, bool ghost);

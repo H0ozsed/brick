@@ -78,6 +78,9 @@ namespace app::desktop
 		/// Most bricks a loaded build may hold.
 		constexpr std::size_t MaxBricks = 2000;
 
+		/// How long a placed brick takes to drop into place, in seconds.
+		constexpr float DropTime = 0.28f;
+
 		using utility::graphic::Color32Bit;
 		using utility::graphic::VertexF;
 
@@ -116,10 +119,12 @@ namespace app::desktop
 			return result;
 		}
 
-		/// Collects triangles; colours carry a baked light per face.
+		/// Collects triangles; shaders/mesh.frag lights them.
 		struct MeshBuilder {
 			std::vector<VertexF> vertices;
 			std::vector<std::uint32_t> indices;
+			/// Written in the texture coordinates: x unlit, y ghost glow.
+			glm::vec2 flags { 0.0f };
 
 			void quad(const glm::vec3 &a, const glm::vec3 &b,
 					  const glm::vec3 &c, const glm::vec3 &d,
@@ -131,7 +136,7 @@ namespace app::desktop
 						utility::graphic::PositionF(p.x, p.y, p.z),
 						utility::math::Vector<float, 3> { normal.x, normal.y,
 														  normal.z },
-						utility::math::Vector<float, 2> { 0.0f, 0.0f }, color);
+						utility::math::Vector<float, 2> { flags.x, flags.y }, color);
 				}
 				// Counter-clockwise seen from outside: evan culls back faces.
 				if (flipWinding()) {
@@ -157,19 +162,19 @@ namespace app::desktop
 					 shade(rgb, 1.0f));
 				quad({ lo.x, lo.y, hi.z }, { hi.x, lo.y, hi.z },
 					 { hi.x, hi.y, hi.z }, { lo.x, hi.y, hi.z }, { 0, 0, 1 },
-					 shade(rgb, 0.82f));
+					 shade(rgb, 1.0f));
 				quad({ hi.x, lo.y, lo.z }, { lo.x, lo.y, lo.z },
 					 { lo.x, hi.y, lo.z }, { hi.x, hi.y, lo.z }, { 0, 0, -1 },
-					 shade(rgb, 0.62f));
+					 shade(rgb, 1.0f));
 				quad({ hi.x, lo.y, hi.z }, { hi.x, lo.y, lo.z },
 					 { hi.x, hi.y, lo.z }, { hi.x, hi.y, hi.z }, { 1, 0, 0 },
-					 shade(rgb, 0.72f));
+					 shade(rgb, 1.0f));
 				quad({ lo.x, lo.y, lo.z }, { lo.x, lo.y, hi.z },
 					 { lo.x, hi.y, hi.z }, { lo.x, hi.y, lo.z }, { -1, 0, 0 },
-					 shade(rgb, 0.55f));
+					 shade(rgb, 1.0f));
 				quad({ lo.x, lo.y, lo.z }, { hi.x, lo.y, lo.z },
 					 { hi.x, lo.y, hi.z }, { lo.x, lo.y, hi.z }, { 0, -1, 0 },
-					 shade(rgb, 0.4f));
+					 shade(rgb, 0.8f));
 			}
 
 			/// Stud standing on `base`.
@@ -177,11 +182,11 @@ namespace app::desktop
 			{
 				const glm::vec3 top = base + glm::vec3(0, StudHeight, 0);
 				const auto centre	= static_cast<std::uint32_t>(vertices.size());
-				const Color32Bit capColor = shade(rgb, 1.08f);
+				const Color32Bit capColor = shade(rgb, 1.0f);
 				vertices.emplace_back(
 					utility::graphic::PositionF(top.x, top.y, top.z),
 					utility::math::Vector<float, 3> { 0, 1, 0 },
-					utility::math::Vector<float, 2> { 0, 0 }, capColor);
+					utility::math::Vector<float, 2> { flags.x, flags.y }, capColor);
 				for (int i = 0; i < StudSegments; ++i) {
 					const float a0 = static_cast<float>(i) * 6.2831853f
 						/ static_cast<float>(StudSegments);
@@ -191,7 +196,7 @@ namespace app::desktop
 									   std::sin(a0) * StudRadius);
 					const glm::vec3 r1(std::cos(a1) * StudRadius, 0,
 									   std::sin(a1) * StudRadius);
-					const float light = 0.6f + 0.35f * (0.5f + 0.5f * r0.z / StudRadius);
+					const float light = 1.0f;
 					quad(base + r0, base + r1, top + r1, top + r0,
 						 glm::normalize(r0 + r1), shade(rgb, light));
 				}
@@ -204,7 +209,7 @@ namespace app::desktop
 							top.x + std::cos(a) * StudRadius, top.y,
 							top.z + std::sin(a) * StudRadius),
 						utility::math::Vector<float, 3> { 0, 1, 0 },
-						utility::math::Vector<float, 2> { 0, 0 }, capColor);
+						utility::math::Vector<float, 2> { flags.x, flags.y }, capColor);
 				}
 				for (std::uint32_t i = 0; i < StudSegments; ++i) {
 					const std::uint32_t a = ring + i;
@@ -225,9 +230,11 @@ namespace app::desktop
 
 		/// Mesh of a part, centred, width along x and depth along z.
 		utility::graphic::Mesh partMesh(const brick::Part &part,
-										std::uint32_t rgb, float grow)
+										std::uint32_t rgb, float grow,
+										glm::vec2 flags = glm::vec2(0.0f))
 		{
 			MeshBuilder builder;
+			builder.flags = flags;
 			const float height =
 				static_cast<float>(part.height) * brick::PlateHeight;
 			const glm::vec3 half(static_cast<float>(part.width) * 0.5f,
@@ -264,6 +271,48 @@ namespace app::desktop
 								 BaseColor);
 				}
 			}
+			// A wooden table under the base plate.
+			builder.box(glm::vec3(size * 0.5f, -brick::PlateHeight - 0.6f,
+								  size * 0.5f),
+						glm::vec3(size * 0.5f + 5.0f, 0.6f, size * 0.5f + 4.0f),
+						0xb9804f);
+			builder.box(glm::vec3(size * 0.5f, -brick::PlateHeight - 1.23f,
+								  size * 0.5f),
+						glm::vec3(size * 0.5f + 5.2f, 0.05f, size * 0.5f + 4.2f),
+						0x7a4b2a);
+			return builder.build();
+		}
+
+		/// Unlit backdrop: a vertical gradient from `top` to `bottom`.
+		utility::graphic::Mesh skyMesh(float width, float height,
+									   std::uint32_t top, std::uint32_t middle,
+									   std::uint32_t bottom)
+		{
+			MeshBuilder builder;
+			builder.flags  = glm::vec2(1.0f, 0.0f);
+			const float hw = width * 0.5f;
+			const float hh = height * 0.5f;
+			builder.quad({ -hw, 0, 0 }, { hw, 0, 0 }, { hw, hh, 0 },
+						 { -hw, hh, 0 }, { 0, 0, 1 }, shade(middle, 1.0f));
+			auto &v = builder.vertices;
+			v[v.size() - 2] = VertexF(utility::graphic::PositionF(hw, hh, 0),
+									  utility::math::Vector<float, 3> { 0, 0, 1 },
+									  utility::math::Vector<float, 2> { 1, 0 },
+									  shade(top, 1.0f));
+			v[v.size() - 1] = VertexF(utility::graphic::PositionF(-hw, hh, 0),
+									  utility::math::Vector<float, 3> { 0, 0, 1 },
+									  utility::math::Vector<float, 2> { 1, 0 },
+									  shade(top, 1.0f));
+			builder.quad({ -hw, -hh, 0 }, { hw, -hh, 0 }, { hw, 0, 0 },
+						 { -hw, 0, 0 }, { 0, 0, 1 }, shade(middle, 1.0f));
+			v[v.size() - 4] = VertexF(utility::graphic::PositionF(-hw, -hh, 0),
+									  utility::math::Vector<float, 3> { 0, 0, 1 },
+									  utility::math::Vector<float, 2> { 1, 0 },
+									  shade(bottom, 1.0f));
+			v[v.size() - 3] = VertexF(utility::graphic::PositionF(hw, -hh, 0),
+									  utility::math::Vector<float, 3> { 0, 0, 1 },
+									  utility::math::Vector<float, 2> { 1, 0 },
+									  shade(bottom, 1.0f));
 			return builder.build();
 		}
 
@@ -377,6 +426,17 @@ namespace app::desktop
 
 		_baseObject = _engine.addMesh(baseMesh(), "default_material", "mesh");
 		_engine.setObjectTransform(_baseObject, _board);
+
+		// A sunset backdrop far behind the board, facing the camera.
+		const float skyDistance = std::min(farPlane * 0.85f, distance * 2.8f);
+		const float skyWidth	= 2.6f * skyDistance * tanHalf;
+		const auto sky			= _engine.addMesh(
+			   skyMesh(skyWidth, skyWidth, 0x2b4c8c, 0x8fb8e8, 0xf6c89a),
+			   "default_material", "mesh");
+		glm::mat4 skyPose = glm::translate(glm::mat4(1.0f),
+										   eye + ahead * skyDistance);
+		skyPose			  = glm::rotate(skyPose, yaw, glm::vec3(0, 1, 0));
+		_engine.setObjectTransform(sky, skyPose);
 	}
 
 	std::size_t Workshop::addObject(const brick::Brick &brick, bool ghost)
@@ -385,11 +445,12 @@ namespace app::desktop
 		if (part == nullptr) {
 			return 0;
 		}
-		const std::uint32_t rgb = ghost ? mix(brick.color, 0xffffff, 0.45f)
+		const std::uint32_t rgb = ghost ? mix(brick.color, 0xffffff, 0.35f)
 										: brick.color;
 		const std::size_t object = _engine.addMesh(
-			partMesh(*part, rgb, ghost ? 1.03f : 1.0f), "default_material",
-			"mesh");
+			partMesh(*part, rgb, ghost ? 1.03f : 1.0f,
+					 glm::vec2(0.0f, ghost ? 1.0f : 0.0f)),
+			"default_material", "mesh");
 		_engine.setObjectTransform(object, _board * brick::restTransform(brick));
 		return object;
 	}
@@ -538,13 +599,116 @@ namespace app::desktop
 		}
 		Placed placed { _ghost, 0 };
 		placed.object = addObject(placed.brick, false);
+		placed.age	  = 0.0f;
 		_placed.push_back(placed);
+		puff(placed.brick, 8, false);
 		if (!_guide.empty() && _guideStep < _guide.size()) {
 			++_guideStep;
 			_message	 = _guideStep == _guide.size()
 					 ? "Bravo, construction terminee !"
 					 : "Bien joue, brique suivante";
 			_messageTime = 3.0f;
+			if (_guideStep == _guide.size()) {
+				celebrate();
+			}
+		}
+	}
+
+	void Workshop::puff(const brick::Brick &from, int count, bool confetti)
+	{
+		const glm::vec3 centre = brick::centreOf(from)
+			- glm::vec3(0, brick::sizeOf(from).y * 0.5f, 0);
+		for (int i = 0; i < count; ++i) {
+			Particle *slot = nullptr;
+			for (Particle &particle: _particles) {
+				if (particle.life <= 0.0f) {
+					slot = &particle;
+					break;
+				}
+			}
+			if (slot == nullptr) {
+				if (_particles.size() >= 96) {
+					return;
+				}
+				_particles.push_back({});
+				slot = &_particles.back();
+			}
+			const std::uint32_t rgb = confetti
+				? Palette[static_cast<std::size_t>(i) % Palette.size()].rgb
+				: mix(from.color, 0xffffff, 0.7f);
+			if (slot->object == 0 || slot->color != rgb) {
+				removeObject(slot->object);
+				MeshBuilder builder;
+				builder.box(glm::vec3(0), glm::vec3(0.5f, 0.2f, 0.5f), rgb);
+				slot->object = _engine.addMesh(builder.build(),
+											   "default_material", "mesh");
+				slot->color = rgb;
+			}
+			const float angle = static_cast<float>(i) * 2.399963f
+				+ static_cast<float>(_placed.size());
+			const float speed = confetti ? 9.0f : 4.0f;
+			slot->position	  = confetti ? glm::vec3(12.0f, 1.0f, 12.0f)
+										 : centre;
+			slot->velocity	  = glm::vec3(std::cos(angle) * speed,
+										  confetti ? 14.0f + static_cast<float>(i % 5)
+												   : 2.5f,
+										  std::sin(angle) * speed);
+			slot->spin		  = angle;
+			slot->size		  = confetti ? 0.45f : 0.22f;
+			slot->life		  = confetti ? 2.2f : 0.45f;
+		}
+	}
+
+	void Workshop::celebrate(void)
+	{
+		brick::Brick centre;
+		centre.x = 12;
+		centre.z = 12;
+		puff(centre, 60, true);
+	}
+
+	void Workshop::animate(float deltaSeconds)
+	{
+		// Freshly placed bricks drop in and squash on landing.
+		if (!_physics.running()) {
+			for (Placed &placed: _placed) {
+				if (placed.age >= DropTime) {
+					continue;
+				}
+				placed.age = std::min(DropTime, placed.age + deltaSeconds);
+				const float t		= placed.age / DropTime;
+				const float fall	= (1.0f - t) * (1.0f - t) * 2.5f;
+				const float squash	= t > 0.7f
+					 ? 1.0f - std::sin((t - 0.7f) / 0.3f * 3.14159f) * 0.18f
+					 : 1.0f;
+				glm::mat4 pose = brick::restTransform(placed.brick);
+				pose = glm::translate(pose, glm::vec3(0, fall, 0));
+				pose = glm::scale(pose, glm::vec3(1.0f + (1.0f - squash) * 0.5f,
+												  squash,
+												  1.0f + (1.0f - squash) * 0.5f));
+				_engine.setObjectTransform(placed.object, _board * pose);
+			}
+		}
+		// Dust and confetti.
+		const glm::mat4 hidden = glm::scale(glm::mat4(1.0f), glm::vec3(0.0f));
+		for (Particle &particle: _particles) {
+			if (particle.life <= 0.0f) {
+				continue;
+			}
+			particle.life -= deltaSeconds;
+			particle.velocity.y -= 25.0f * deltaSeconds;
+			particle.position += particle.velocity * deltaSeconds;
+			particle.spin += deltaSeconds * 6.0f;
+			if (particle.life <= 0.0f) {
+				_engine.setObjectTransform(particle.object, hidden);
+				continue;
+			}
+			glm::mat4 pose = glm::translate(glm::mat4(1.0f), particle.position);
+			pose = glm::rotate(pose, particle.spin, glm::vec3(0.3f, 1.0f, 0.5f));
+			pose = glm::scale(pose,
+							  glm::vec3(particle.size
+										* std::min(1.0f, particle.life * 3.0f)));
+			_engine.setObjectTransform(particle.object, _board * pose);
 		}
 	}
 
@@ -866,7 +1030,7 @@ namespace app::desktop
 		const float placeEvery = 0.12f;
 		while (_demoNext < scene.size()
 			   && _demoTime >= placeEvery * static_cast<float>(_demoNext + 1)) {
-			Placed placed { scene[_demoNext], 0 };
+			Placed placed { scene[_demoNext], 0, 0.0f };
 			placed.object = addObject(placed.brick, false);
 			_placed.push_back(placed);
 			++_demoNext;
@@ -947,6 +1111,7 @@ namespace app::desktop
 										   _board * _physics.transform(i));
 			}
 		}
+		animate(deltaSeconds);
 		updateGhost();
 
 		// The next brick of a rebuild blinks where it goes.

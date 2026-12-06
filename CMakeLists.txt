@@ -95,16 +95,15 @@ include(cmake/Runtime.cmake)
 
 # guillaume's sample mesh shader ignores the per-object transform that evan
 # sends (etib-corp/guillaume#283), so every brick would be drawn at the
-# origin. evan's own sample shader reads it: compile it over the copied one.
+# origin. Brick's own mesh shader (glsl/, based on evan's sample) reads
+# it and lights the bricks: compile it over the copied one.
 find_program(APP_GLSLANG glslangValidator REQUIRED)
-set(APP_EVAN_SHADER_SOURCES
-    ${evan_SOURCE_DIR}/examples/common/assets/shaders/src)
 add_custom_command(TARGET ${APP_NAME} POST_BUILD
-    COMMAND ${APP_GLSLANG} -V ${APP_EVAN_SHADER_SOURCES}/mesh.vert
+    COMMAND ${APP_GLSLANG} -V ${CMAKE_CURRENT_SOURCE_DIR}/glsl/mesh.vert
         -o ${APP_RUNTIME_DIR}/shaders/mesh.vert.spv
-    COMMAND ${APP_GLSLANG} -V ${APP_EVAN_SHADER_SOURCES}/mesh.frag
+    COMMAND ${APP_GLSLANG} -V ${CMAKE_CURRENT_SOURCE_DIR}/glsl/mesh.frag
         -o ${APP_RUNTIME_DIR}/shaders/mesh.frag.spv
-    COMMENT "Compiling evan's mesh shader, which applies object transforms"
+    COMMENT "Compiling Brick's mesh shader"
 )
 
 # 06. Tests
