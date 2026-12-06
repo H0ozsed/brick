@@ -46,7 +46,7 @@ def render(doc, sheet=""):
 
     phases = "".join(
         f'<tr><td>{e(p["name"])}</td><td>{p["built"]} / {p["total"]}</td>'
-        f'<td class="barcell">{_bar(p["built"], p["total"], "#f6b800" if p["built"] < p["total"] else "#43a047")}</td></tr>'
+        f'<td class="barcell">{_bar(p["built"], p["total"], "#e4982b" if p["built"] < p["total"] else "#4fb0aa")}</td></tr>'
         for p in doc.get("phases", []))
     defects = "".join(
         f'<tr><td>{e(d["part"])}</td><td>({d["x"]}, {d["z"]})</td>'
@@ -65,10 +65,10 @@ def render(doc, sheet=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rapport de chantier - {e(doc.get("name", ""))}</title>
 <style>
-:root {{ --ink:#1d2430; --muted:#6b7280; --line:#e5e7eb; --accent:#f6b800; }}
+:root {{ --ink:#1c2a2e; --muted:#6b7280; --line:#e5e7eb; --accent:#e4982b; }}
 * {{ box-sizing:border-box; }}
-body {{ margin:0; font:15px/1.5 system-ui, sans-serif; color:var(--ink); background:#f3f4f6; }}
-header {{ background:#1d2430; color:#fff; padding:28px 40px; border-bottom:6px solid var(--accent); }}
+body {{ margin:0; font:15px/1.5 "Familjen Grotesk", system-ui, sans-serif; color:var(--ink); background:#f5efe4; }}
+header {{ background:#1c2a2e; color:#fff; padding:28px 40px; border-bottom:6px solid var(--accent); }}
 header h1 {{ margin:0 0 4px; font-size:26px; }}
 header p {{ margin:0; color:#cbd5e1; }}
 main {{ max-width:1000px; margin:24px auto; padding:0 20px; }}
@@ -76,7 +76,7 @@ main {{ max-width:1000px; margin:24px auto; padding:0 20px; }}
 .kpi {{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; }}
 .kpi b {{ display:block; font-size:28px; }}
 .kpi span {{ color:var(--muted); font-size:13px; }}
-.kpi.red b {{ color:#e53935; }} .kpi.orange b {{ color:#fb8c00; }} .kpi.green b {{ color:#43a047; }}
+.kpi.red b {{ color:#e53935; }} .kpi.orange b {{ color:#fb8c00; }} .kpi.green b {{ color:#2f8f89; }}
 section {{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-top:16px; }}
 h2 {{ margin:0 0 12px; font-size:18px; }}
 table {{ width:100%; border-collapse:collapse; }}
@@ -108,13 +108,13 @@ footer {{ text-align:center; color:var(--muted); font-size:12px; margin:24px 0 4
  <div class="kpi"><b>{_fmt_time(doc.get("elapsed_seconds"))}</b><span>Duree du chantier</span></div>
 </div>
 {_sheet_section(sheet)}
-<section><h2>Avancement global</h2>{_bar(progress, 100, "#43a047").replace('class="bar"', 'class="bar big"')}</section>
+<section><h2>Avancement global</h2>{_bar(progress, 100, "#4fb0aa").replace('class="bar"', 'class="bar big"')}</section>
 <section><h2>Avancement par lot</h2><table>{phases}</table></section>
 <section><h2>Test de solidite (seisme)</h2><p class="{quake_class}">{quake_text}</p></section>
 <section><h2>Malfacons</h2><table><tr><th>Piece</th><th>Position</th><th>Hauteur</th><th>Motif</th></tr>{defects}</table></section>
 <section><h2>Reserves</h2><table><tr><th>N</th><th>Position</th><th>Description</th><th>Statut</th></tr>{reserves}</table></section>
 <section><h2>Journal de chantier</h2><ol class="timeline">{events}</ol></section>
 </main>
-<footer>Genere par Brick, mode chantier &middot; XIDER (evan, guillaume, utility, mais)</footer>
+<footer>Brick Chantier par Kaskad &middot; kaskad.re &middot; moteur XIDER</footer>
 </body></html>
 """
