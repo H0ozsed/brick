@@ -47,6 +47,8 @@
 #include <glm/glm.hpp>
 
 #include <utility/event/event.hpp>
+#include <utility/ressource_provider.hpp>
+#include <utility/sound/audio_source.hpp>
 
 #include "brick/Brick.hpp"
 #include "brick/Physics.hpp"
@@ -70,8 +72,10 @@ namespace app::desktop
 		/**
 		 * @param engine The engine that draws the board.
 		 * @param bridge The state shared with the script (files, sharing).
+		 * @param resources Loads the sound effects (assets/sounds/).
 		 */
-		Workshop(evan::Engine &engine, scripting::BrickBridge &bridge);
+		Workshop(evan::Engine &engine, scripting::BrickBridge &bridge,
+				 std::shared_ptr<utility::RessourceProvider> resources);
 		~Workshop(void);
 
 		/// Take an input event before guillaume does.
@@ -110,6 +114,13 @@ namespace app::desktop
 		void animate(float deltaSeconds);
 
 		std::vector<Particle> _particles;
+
+		/// The sound effects, made by tools/make_sounds.py.
+		enum class Sound { Snap, Pop, Thud, Rumble, Fanfare };
+		void play(Sound sound, float pitch = 1.0f);
+		std::vector<std::unique_ptr<utility::sound::AudioSource>> _sounds;
+		std::size_t _lastBroken = 0;	///< To thud when a connection breaks
+		float _thudCooldown		= 0.0f;
 
 		void placeBoard(void);
 		std::size_t addObject(const brick::Brick &brick, bool ghost);

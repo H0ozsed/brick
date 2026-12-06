@@ -375,11 +375,33 @@ namespace app::desktop
 		}
 	}	 // namespace
 
-	Workshop::Workshop(evan::Engine &engine, scripting::BrickBridge &bridge)
+	Workshop::Workshop(evan::Engine &engine, scripting::BrickBridge &bridge,
+					   std::shared_ptr<utility::RessourceProvider> resources)
 		: _engine(engine)
 		, _bridge(bridge)
 	{
 		_ghost.part = std::string(brick::Parts[_partIndex].id);
+		// Same order as Sound. A missing file only silences that sound.
+		for (const char *name: { "snap", "pop", "thud", "rumble", "fanfare" }) {
+			try {
+				_sounds.push_back(resources->loadAudioSource(
+					std::string("sounds/") + name + ".wav"));
+			} catch (const std::exception &error) {
+				std::cerr << "[brick] no sound " << name << ": " << error.what()
+						  << std::endl;
+				_sounds.push_back(nullptr);
+			}
+		}
+	}
+
+	void Workshop::play(Sound sound, float pitch)
+	{
+		const auto index = static_cast<std::size_t>(sound);
+		if (index < _sounds.size() && _sounds[index]) {
+			_sounds[index]->stop();
+			_sounds[index]->setPitch(pitch);
+			_sounds[index]->play();
+		}
 	}
 
 	Workshop::~Workshop(void) = default;
@@ -602,6 +624,8 @@ namespace app::desktop
 		placed.age	  = 0.0f;
 		_placed.push_back(placed);
 		puff(placed.brick, 8, false);
+		play(Sound::Snap,
+			 0.92f + 0.04f * static_cast<float>(_placed.size() % 5));
 		if (!_guide.empty() && _guideStep < _guide.size()) {
 			++_guideStep;
 			_message	 = _guideStep == _guide.size()
@@ -665,6 +689,7 @@ namespace app::desktop
 		centre.x = 12;
 		centre.z = 12;
 		puff(centre, 60, true);
+		play(Sound::Fanfare);
 	}
 
 	void Workshop::animate(float deltaSeconds)
@@ -720,6 +745,7 @@ namespace app::desktop
 		if (_physics.running() || !pick(point, normal, hit) || hit < 0) {
 			return;
 		}
+		play(Sound::Pop);
 		removeObject(_placed[static_cast<std::size_t>(hit)].object);
 		_placed.erase(_placed.begin() + hit);
 	}
@@ -729,6 +755,7 @@ namespace app::desktop
 		if (_physics.running() || _placed.empty()) {
 			return;
 		}
+		play(Sound::Pop);
 		removeObject(_placed.back().object);
 		_placed.pop_back();
 		if (!_guide.empty() && _guideStep > 0) {
@@ -785,6 +812,7 @@ namespace app::desktop
 		if (glm::length(direction) < 1e-3f) {
 			direction = glm::vec3(0, 0, -1);
 		}
+		play(Sound::Thud);
 		_physics.push(static_cast<std::size_t>(hit), glm::normalize(direction),
 					  6.0f);
 	}
@@ -866,6 +894,9 @@ namespace app::desktop
 			case Key::T:
 				setPhysics(true);
 				_physics.setQuake(!_physics.quake());
+				if (_physics.quake()) {
+					play(Sound::Rumble);
+				}
 				_message	 = _physics.quake() ? "Seisme !" : "Le calme revient";
 				_messageTime = 3.0f;
 				break;
@@ -1032,6 +1063,8 @@ namespace app::desktop
 			   && _demoTime >= placeEvery * static_cast<float>(_demoNext + 1)) {
 			Placed placed { scene[_demoNext], 0, 0.0f };
 			placed.object = addObject(placed.brick, false);
+			play(Sound::Snap,
+				 0.9f + 0.05f * static_cast<float>(_demoNext % 5));
 			_placed.push_back(placed);
 			++_demoNext;
 		}
@@ -1043,12 +1076,14 @@ namespace app::desktop
 		if (_demoTime >= built + 3.0f && _demoNext == scene.size()) {
 			// Push the top of the thin tower.
 			_physics.push(15 + 7, glm::vec3(1, 0, 0), 6.0f);
+			play(Sound::Thud);
 			_message	 = "On pousse le haut de la tour";
 			_messageTime = 2.5f;
 			++_demoNext;
 		}
 		if (_demoTime >= built + 5.5f && !_physics.quake()) {
 			_physics.setQuake(true);
+			play(Sound::Rumble);
 			_message	 = "Seisme ! Le mur bien emboite tient";
 			_messageTime = 4.0f;
 		}
@@ -1112,6 +1147,18 @@ namespace app::desktop
 			}
 		}
 		animate(deltaSeconds);
+		if (_physics.running() && _physics.brokenCount() > _lastBroken) {
+			_lastBroken = _physics.brokenCount();
+			if (_thudCooldown <= 0.0f) {
+				play(Sound::Thud,
+					 0.8f + 0.1f * static_cast<float>(_lastBroken % 5));
+				_thudCooldown = 0.15f;
+			}
+		}
+		if (!_physics.running()) {
+			_lastBroken = 0;
+		}
+		_thudCooldown = std::max(0.0f, _thudCooldown - deltaSeconds);
 		updateGhost();
 
 		// The next brick of a rebuild blinks where it goes.

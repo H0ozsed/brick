@@ -379,7 +379,7 @@ namespace
 		app::Application application(resources, std::move(engine));
 
 		// The brick board, drawn through evan next to guillaume's panel.
-		app::desktop::Workshop workshop(*evanEngine, services.brick);
+		app::desktop::Workshop workshop(*evanEngine, services.brick, resources);
 		evanEngine->tap =
 			[&workshop](const std::shared_ptr<utility::event::Event> &event) {
 				workshop.handle(event);
