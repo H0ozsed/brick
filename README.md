@@ -20,22 +20,35 @@ Brick n'est affilié à aucune marque de jouets. Les pièces sont génériques e
 - **Démo automatique** : la touche M (ou `BRICK_DEMO=1`) construit un mur, une tour fine et une brique mal emboîtée, lance la physique, pousse la tour puis déclenche un séisme. Pratique pour une présentation.
 - **Monuments** : [tools/landmarks.py](tools/landmarks.py) calcule en briques la Tour Eiffel, la pyramide de Gizeh, le Colisée (monuments du domaine public), un château fort et une fusée originale, dans [web/examples/](web/examples/). Une construction haute est recadrée automatiquement.
 
-## Deuxième usage : le suivi de chantier (BTP)
-
-La même appli répond à la piste BTP du hackathon : **prévenir les mauvaises constructions et suivre l'avancement d'un chantier** (maçon, conducteur de travaux, architecte).
+## Tester en deux minutes
 
 ```sh
-./build/bin/brick --chantier http://127.0.0.1:8787/api/builds/<id>
-./build/bin/brick --chantier web/examples/chateau.brick.json
+tools/tester.sh
 ```
 
-- Le **plan de l'architecte** (n'importe quelle construction) s'affiche en bleu transparent sur la plaque. H le cache ou le montre.
-- On construit librement. Chaque brique est comparée au plan : une brique conforme efface sa place bleue, une brique **hors plan, de la mauvaise couleur ou mal emboîtée devient rouge** et compte comme une malfaçon.
-- La ligne d'état donne **l'avancement en %** et le nombre de malfaçons, en direct.
-- T lance le **test de solidité** : un séisme qui montre quelles liaisons cèdent.
-- F3 écrit le **rapport de chantier** en Markdown dans `~/Brick/rapports/` et l'ouvre : avancement, liste des malfaçons avec leur position, résultat du test de solidité, briques qui restent à poser.
+Un menu lance le site s'il ne tourne pas, puis l'appli dans le mode choisi : construction libre, démo physique, Tour Eiffel à refaire au chrono, Colisée, et les trois démos de chantier. Il ouvre aussi Brick Explorer et le suivi de chantier dans le navigateur.
 
-Dans un casque, le plan apparaîtrait à taille réelle sur le terrain, et chaque ouvrier verrait l'élément suivant à poser.
+## Deuxième usage : Brick Chantier, le suivi de chantier (BTP)
+
+La même appli, avec les mêmes bibliothèques, répond à la piste BTP du hackathon : **prévenir les mauvaises constructions et suivre l'avancement d'un chantier**, pour le maçon, le conducteur de travaux et l'architecte. Les fonctions reprennent ce que les logiciels de chantier du marché mettent en avant (Fieldwire, Procore, Dalux) : réserves reliées à la maquette, avancement par lot, vue 3D du modèle et rapports.
+
+```sh
+./build/bin/brick --chantier web/examples/plans/maison.brick.json
+BRICK_DEMO=chantier ./build/bin/brick --chantier web/examples/plans/hangar.brick.json
+```
+
+- **Plans d'architecte** : [tools/plans.py](tools/plans.py) génère une maison individuelle (dalle, murs avec porte et fenêtres, toit en pente), un immeuble R+2 (poteaux, dalles, façades percées) et un hangar logistique (grand portail, toiture). N'importe quelle construction du site peut aussi servir de plan.
+- **Maquette sur la table** : le plan s'affiche en bleu sur la plaque (H le cache), une grue de chantier tourne à côté, et la prochaine brique à poser clignote en blanc.
+- **Lots** : fondations, un lot par niveau, toiture. L'avancement de chaque lot est suivi, et une fanfare salue chaque lot terminé.
+- **Contrôle qualité en direct** : chaque brique posée est comparée au plan. Une brique **hors plan, de la mauvaise couleur ou mal emboîtée devient rouge** (malfaçon). Une brique qui ne repose sur rien alors que le plan prévoit un appui, par exemple posée avant le mur du dessous, devient **orange (porte-à-faux)**.
+- **Réserves** : U plante un drapeau numéroté sur la maquette, comme une réserve dans un logiciel de chantier.
+- **Vues** : 7 passe de la vue réelle à la vue **par lot** (une couleur par lot), puis à la vue **par statut** (vert conforme, rouge malfaçon, orange porte-à-faux). 9 et 0 font une **coupe** en hauteur pour regarder dans le bâtiment.
+- **Test de solidité** : T lance un séisme et compte les liaisons qui cèdent.
+- **Journal** : chaque événement est daté depuis l'ouverture du chantier.
+- **Rapport** : F3 produit un rapport HTML imprimable (avancement global et par lot, malfaçons, réserves, test de solidité, journal) dans `~/Brick/rapports/`, avec le JSON à côté. Il est envoyé au **tableau de bord Suivi de chantier** du site (`/chantiers`), qui montre tous les chantiers, leur maquette 3D colorée par statut, une coupe, les tableaux et une mise en page A4.
+- **Démo** : M en mode chantier, ou `BRICK_DEMO=chantier`, fait construire le chantier tout seul avec deux erreurs et une réserve, lance le test de solidité et envoie le rapport.
+
+Dans un casque, la maquette apparaîtrait à taille réelle sur le terrain : chaque ouvrier verrait l'élément suivant à poser, et le conducteur de travaux planterait ses réserves à la main.
 
 ## Commandes (clavier et souris)
 
@@ -66,7 +79,11 @@ Dans un casque, le plan apparaîtrait à taille réelle sur le terrain, et chaqu
 | O | plateau tournant |
 | - et = | dézoomer, zoomer |
 | H | chantier : montrer ou cacher le plan |
-| F3 | chantier : rapport |
+| F3 | chantier : rapport HTML, envoyé au suivi de chantier du site |
+| U | chantier : planter une réserve |
+| 7 | chantier : vue réelle, par lot, par statut |
+| 9 et 0 | chantier : baisser ou remonter la coupe |
+| M | chantier : démo automatique du chantier |
 | Clic droit + glisser, W A S D Q E | caméra (celle d'evan) |
 
 ## Lancer
