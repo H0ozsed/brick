@@ -13,6 +13,7 @@ Brick n'est affilié à aucune marque de jouets. Les pièces sont génériques e
 - **Physique réelle** (Jolt Physics) : chaque liaison a une solidité qui grandit avec le nombre de tenons en contact. On peut pousser une brique, secouer la plaque (séisme) et voir les liaisons casser.
 - **Partager** : F2 publie la construction sur le site Brick Explorer. Le site montre toutes les constructions, les affiche en 3D avec un curseur pour rejouer le montage, et donne la commande pour la refaire.
 - **Refaire la construction d'un autre** : `--rebuild <adresse>` charge une construction partagée. La brique suivante clignote en blanc à sa place. La bonne pièce et la bonne couleur sont choisies pour toi, il reste à la poser au bon endroit.
+- **De la vie** : briques en plastique brillant éclairées par un shader maison ([glsl/](glsl/)), ciel de coucher de soleil, table en bois, briques qui tombent en place avec un petit écrasement et un nuage de poussière, confettis quand on termine une construction, et des bruitages synthétisés par [tools/make_sounds.py](tools/make_sounds.py) (clic d'emboîtement, pop, choc, grondement du séisme, fanfare).
 - **Démo automatique** : la touche M (ou `BRICK_DEMO=1`) construit un mur, une tour fine et une brique mal emboîtée, lance la physique, pousse la tour puis déclenche un séisme. Pratique pour une présentation.
 
 ## Commandes (clavier et souris)
