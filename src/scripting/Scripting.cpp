@@ -90,6 +90,17 @@ namespace app::scripting
 					.def_readwrite("message", &BrickBridge::message);
 				host.attr("brick") = py::cast(
 					&services.brick, py::return_value_policy::reference);
+
+				py::class_<BimBridge>(host, "BimBridge")
+					.def_readwrite("request", &BimBridge::request)
+					.def_readwrite("argument", &BimBridge::argument)
+					.def_readonly("model", &BimBridge::model)
+					.def_readwrite("incoming", &BimBridge::incoming)
+					.def_readwrite("path", &BimBridge::path)
+					.def_readwrite("message", &BimBridge::message)
+					.def_readonly("active", &BimBridge::active);
+				host.attr("bim") = py::cast(&services.bim,
+											py::return_value_policy::reference);
 				host.def(
 					"request_quit",
 					[&services]() {

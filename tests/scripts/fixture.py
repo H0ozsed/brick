@@ -14,6 +14,10 @@ def configure(settings):
 
 def on_update(context):
     context.status = f"frame {context.index}, {context.clicks} clicks"
+    # The building-site bridge: a model handed to the host.
+    if not host.bim.active:
+        host.bim.incoming = "#kaskad-bim/1\nPROJ | fixture\n"
+        host.bim.message = f"model of {len(host.bim.model)} characters"
 
 
 def on_shutdown(context):

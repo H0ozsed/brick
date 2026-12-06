@@ -1,0 +1,2027 @@
+{
+ "format": "kaskad-bim/1",
+ "project": {
+  "name": "Résidence Les Filaos",
+  "client": "SHLMR",
+  "address": "Rue des Bougainvilliers, 97400 Saint-Denis",
+  "author": "Kaskad",
+  "created": "2026-12-06T09:00:00Z",
+  "north_deg": 0
+ },
+ "materials": [
+  {
+   "id": "beton",
+   "label": "Béton banché",
+   "code": "concrete",
+   "rgb": "#a9a8a2"
+  },
+  {
+   "id": "parpaing",
+   "label": "Parpaing creux 20",
+   "code": "block",
+   "rgb": "#b9b4aa"
+  },
+  {
+   "id": "brique",
+   "label": "Brique terre cuite",
+   "code": "brick",
+   "rgb": "#b5643c"
+  },
+  {
+   "id": "enduit",
+   "label": "Enduit gratté",
+   "code": "render",
+   "rgb": "#ece6da"
+  },
+  {
+   "id": "placo",
+   "label": "Plaque de plâtre",
+   "code": "plaster",
+   "rgb": "#f1eee8"
+  },
+  {
+   "id": "isolant",
+   "label": "Laine minérale",
+   "code": "insulation",
+   "rgb": "#e9d9a6"
+  },
+  {
+   "id": "bois",
+   "label": "Chêne",
+   "code": "wood",
+   "rgb": "#b0814f"
+  },
+  {
+   "id": "douglas",
+   "label": "Douglas lamellé-collé",
+   "code": "wood",
+   "rgb": "#c49a64"
+  },
+  {
+   "id": "plancher",
+   "label": "Parquet chêne sur solives",
+   "code": "wood",
+   "rgb": "#a8774a"
+  },
+  {
+   "id": "bardage-bois",
+   "label": "Bardage mélèze",
+   "code": "wood",
+   "rgb": "#9c7a54"
+  },
+  {
+   "id": "tuile",
+   "label": "Tuile terre cuite",
+   "code": "tile",
+   "rgb": "#b4583a"
+  },
+  {
+   "id": "ardoise",
+   "label": "Ardoise naturelle",
+   "code": "slate",
+   "rgb": "#4a5157"
+  },
+  {
+   "id": "acier",
+   "label": "Acier S235 galvanisé",
+   "code": "steel",
+   "rgb": "#6f7a82"
+  },
+  {
+   "id": "alu",
+   "label": "Aluminium RAL 7016",
+   "code": "metal",
+   "rgb": "#3b4146"
+  },
+  {
+   "id": "bardage",
+   "label": "Bac acier RAL 9006",
+   "code": "cladding",
+   "rgb": "#8c979c"
+  },
+  {
+   "id": "vitrage",
+   "label": "Double vitrage",
+   "code": "glass",
+   "rgb": "#9fdad1"
+  },
+  {
+   "id": "terrasse",
+   "label": "Toiture-terrasse gravillonnée",
+   "code": "concrete",
+   "rgb": "#8d8f8c"
+  }
+ ],
+ "wall_types": [
+  {
+   "id": "parpaing-33",
+   "label": "Mur parpaing 20 + doublage 10+1",
+   "layers": [
+    {
+     "material": "enduit",
+     "thickness": 0.015
+    },
+    {
+     "material": "parpaing",
+     "thickness": 0.2,
+     "core": true
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.1
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "beton-33",
+   "label": "Mur béton banché 18 + doublage 12+1",
+   "layers": [
+    {
+     "material": "enduit",
+     "thickness": 0.015
+    },
+    {
+     "material": "beton",
+     "thickness": 0.18,
+     "core": true
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.12
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "brique-33",
+   "label": "Mur brique 20 + doublage 10+1",
+   "layers": [
+    {
+     "material": "enduit",
+     "thickness": 0.015
+    },
+    {
+     "material": "brique",
+     "thickness": 0.2,
+     "core": true
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.1
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "ossature-18",
+   "label": "Mur ossature bois 145 + bardage",
+   "layers": [
+    {
+     "material": "bardage-bois",
+     "thickness": 0.022
+    },
+    {
+     "material": "douglas",
+     "thickness": 0.145,
+     "core": true
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "refend-20",
+   "label": "Voile béton 20",
+   "layers": [
+    {
+     "material": "beton",
+     "thickness": 0.2,
+     "core": true
+    }
+   ]
+  },
+  {
+   "id": "parpaing-20",
+   "label": "Mur parpaing 20 brut",
+   "layers": [
+    {
+     "material": "parpaing",
+     "thickness": 0.2,
+     "core": true
+    }
+   ]
+  },
+  {
+   "id": "cloison-7",
+   "label": "Cloison 72/48",
+   "layers": [
+    {
+     "material": "placo",
+     "thickness": 0.013
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.046,
+     "core": true
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "semelle-50",
+   "label": "Semelle filante béton 50 x 40",
+   "layers": [
+    {
+     "material": "beton",
+     "thickness": 0.5,
+     "core": true
+    }
+   ]
+  },
+  {
+   "id": "soubassement-20",
+   "label": "Soubassement béton 20",
+   "layers": [
+    {
+     "material": "beton",
+     "thickness": 0.2,
+     "core": true
+    }
+   ]
+  },
+  {
+   "id": "bardage-12",
+   "label": "Bardage double peau bac acier",
+   "layers": [
+    {
+     "material": "bardage",
+     "thickness": 0.02
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.08,
+     "core": true
+    },
+    {
+     "material": "bardage",
+     "thickness": 0.02
+    }
+   ]
+  }
+ ],
+ "levels": [
+  {
+   "id": "RDC",
+   "name": "Rez-de-chaussée",
+   "elevation": 0.0,
+   "height": 2.9
+  },
+  {
+   "id": "R1",
+   "name": "1er étage",
+   "elevation": 2.9,
+   "height": 2.9
+  },
+  {
+   "id": "R2",
+   "name": "2e étage",
+   "elevation": 5.8,
+   "height": 2.9
+  }
+ ],
+ "walls": [
+  {
+   "id": "SF1",
+   "guid": "3cVj1o3nTVcwrk9yt3Z4P_",
+   "level": "RDC",
+   "type": "semelle-50",
+   "height": 0.4,
+   "base_offset": -0.6,
+   "reference": "axis",
+   "points": [
+    [
+     0.105,
+     0.105
+    ],
+    [
+     15.895,
+     0.105
+    ],
+    [
+     15.895,
+     10.895
+    ],
+    [
+     0.105,
+     10.895
+    ]
+   ],
+   "closed": true,
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "SF2",
+   "guid": "3UvxasOhTLqBDiwEplgMf4",
+   "level": "RDC",
+   "type": "semelle-50",
+   "height": 0.4,
+   "base_offset": -0.6,
+   "reference": "axis",
+   "points": [
+    [
+     8.0,
+     0.355
+    ],
+    [
+     8.0,
+     10.645
+    ]
+   ],
+   "closed": false,
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "M01",
+   "guid": "1jAGqpnrzK6e6HZ5gmP1Ay",
+   "level": "RDC",
+   "type": "beton-33",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "exterior",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     0,
+     11
+    ]
+   ],
+   "closed": true,
+   "lot": "02",
+   "status": "done"
+  },
+  {
+   "id": "M02",
+   "guid": "2wFtKHcsvJter3bDp7Ve5G",
+   "level": "RDC",
+   "type": "refend-20",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     8.0,
+     0.328
+    ],
+    [
+     8.0,
+     10.672
+    ]
+   ],
+   "closed": false,
+   "lot": "02",
+   "status": "done"
+  },
+  {
+   "id": "M03",
+   "guid": "0eWGs4TCfKU8u0veExYaIq",
+   "level": "RDC",
+   "type": "cloison-7",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     0.328,
+     5.5
+    ],
+    [
+     7.9,
+     5.5
+    ]
+   ],
+   "closed": false,
+   "lot": "05",
+   "status": "done"
+  },
+  {
+   "id": "M04",
+   "guid": "3$TeGwWbPL_PQuZKQoEuOM",
+   "level": "RDC",
+   "type": "cloison-7",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     8.1,
+     5.5
+    ],
+    [
+     15.672,
+     5.5
+    ]
+   ],
+   "closed": false,
+   "lot": "05",
+   "status": "done"
+  },
+  {
+   "id": "M11",
+   "guid": "1AoN$cXArOPvz2pGG0xRMR",
+   "level": "R1",
+   "type": "beton-33",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "exterior",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     0,
+     11
+    ]
+   ],
+   "closed": true,
+   "lot": "02",
+   "status": "done"
+  },
+  {
+   "id": "M12",
+   "guid": "0jQ5r4cwXULuzGMFg2DsMA",
+   "level": "R1",
+   "type": "refend-20",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     8.0,
+     0.328
+    ],
+    [
+     8.0,
+     10.672
+    ]
+   ],
+   "closed": false,
+   "lot": "02",
+   "status": "done"
+  },
+  {
+   "id": "M13",
+   "guid": "3SnD$VEqrTnBY$MLi4sUC4",
+   "level": "R1",
+   "type": "cloison-7",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     0.328,
+     5.5
+    ],
+    [
+     7.9,
+     5.5
+    ]
+   ],
+   "closed": false,
+   "lot": "05",
+   "status": "todo"
+  },
+  {
+   "id": "M14",
+   "guid": "3Lvrhl8sPU08TPn77_I4lX",
+   "level": "R1",
+   "type": "cloison-7",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     8.1,
+     5.5
+    ],
+    [
+     15.672,
+     5.5
+    ]
+   ],
+   "closed": false,
+   "lot": "05",
+   "status": "todo"
+  },
+  {
+   "id": "M21",
+   "guid": "1B9HwmeUrJrgfz5ASUlJtk",
+   "level": "R2",
+   "type": "beton-33",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "exterior",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     0,
+     11
+    ]
+   ],
+   "closed": true,
+   "lot": "02",
+   "status": "doing"
+  },
+  {
+   "id": "M22",
+   "guid": "0SmpQdSdLVsQ3yOyxOEKO3",
+   "level": "R2",
+   "type": "refend-20",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     8.0,
+     0.328
+    ],
+    [
+     8.0,
+     10.672
+    ]
+   ],
+   "closed": false,
+   "lot": "02",
+   "status": "doing"
+  },
+  {
+   "id": "M23",
+   "guid": "1EitoHU1zP1hdWInCecQ7t",
+   "level": "R2",
+   "type": "cloison-7",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     0.328,
+     5.5
+    ],
+    [
+     7.9,
+     5.5
+    ]
+   ],
+   "closed": false,
+   "lot": "05",
+   "status": "todo"
+  },
+  {
+   "id": "M24",
+   "guid": "1bewmco55JyhlVwDDRdXO9",
+   "level": "R2",
+   "type": "cloison-7",
+   "height": 2.7,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     8.1,
+     5.5
+    ],
+    [
+     15.672,
+     5.5
+    ]
+   ],
+   "closed": false,
+   "lot": "05",
+   "status": "todo"
+  }
+ ],
+ "openings": [
+  {
+   "id": "P01",
+   "guid": "1nz9AeAvHUwhcUsEVMl8XJ",
+   "kind": "door",
+   "catalog": "PE90",
+   "wall": "M01",
+   "segment": 0,
+   "offset": 6.6,
+   "width": 0.9,
+   "height": 2.15,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "P02",
+   "guid": "1_N9Wh5tHIG9UAWc7IO8P0",
+   "kind": "door",
+   "catalog": "PE90",
+   "wall": "M01",
+   "segment": 0,
+   "offset": 8.5,
+   "width": 0.9,
+   "height": 2.15,
+   "sill": 0.0,
+   "hinge": "end",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F00",
+   "guid": "2OOdICwNzIGvm7AXk$jrSa",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 0,
+   "offset": 1.5,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F04",
+   "guid": "3YKClZtozUsxxuZP2thP1R",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 2,
+   "offset": 1.5,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F01",
+   "guid": "0nmEW0u2fSVwyW2EfmPjT9",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 0,
+   "offset": 4.0,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F05",
+   "guid": "2iOwHc5tnHngCeb2478qzu",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 2,
+   "offset": 4.0,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F02",
+   "guid": "1o4ZJ1HjPQnAVBfd1o$Nq4",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 0,
+   "offset": 10.6,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F06",
+   "guid": "1HoHx6JLvMUfB7VywWHJTg",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 2,
+   "offset": 10.6,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F03",
+   "guid": "3iquuJ$mHQrg644gF4_PgS",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 0,
+   "offset": 13.1,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F07",
+   "guid": "0Gzz9G5mXMl9jHsQQpNCLX",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 2,
+   "offset": 13.1,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F08",
+   "guid": "1T7VPCYBfVTvM2M8Zn$JAO",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 1,
+   "offset": 2.0,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "F09",
+   "guid": "0o9UIcHX5M7OygVEFlfScp",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M01",
+   "segment": 3,
+   "offset": 7.8,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "done"
+  },
+  {
+   "id": "P03",
+   "guid": "1Ax496C9HUpeJaC1wk3mBp",
+   "kind": "door",
+   "catalog": "PI83",
+   "wall": "M03",
+   "segment": 0,
+   "offset": 3.0,
+   "width": 0.83,
+   "height": 2.04,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "bois",
+   "leaf_material": "bois",
+   "lot": "05",
+   "status": "done"
+  },
+  {
+   "id": "P04",
+   "guid": "3La0LGlSbK39eKw3MOdcKN",
+   "kind": "door",
+   "catalog": "PI83",
+   "wall": "M04",
+   "segment": 0,
+   "offset": 3.0,
+   "width": 0.83,
+   "height": 2.04,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "bois",
+   "leaf_material": "bois",
+   "lot": "05",
+   "status": "done"
+  },
+  {
+   "id": "PF11",
+   "guid": "3haUPXyabHGfUAC7fDQgr5",
+   "kind": "french_window",
+   "catalog": "PF",
+   "wall": "M11",
+   "segment": 0,
+   "offset": 6.2,
+   "width": 1.4,
+   "height": 2.15,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "PF12",
+   "guid": "0wuJXequjJWeE5uc5_xWF4",
+   "kind": "french_window",
+   "catalog": "PF",
+   "wall": "M11",
+   "segment": 0,
+   "offset": 8.4,
+   "width": 1.4,
+   "height": 2.15,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F10",
+   "guid": "103pUGnrjHah8d0IA$xadM",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 0,
+   "offset": 1.5,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F14",
+   "guid": "39KF1wXLjKse3Sw$BOUf7l",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 2,
+   "offset": 1.5,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F11",
+   "guid": "2t99xHFSPLZQsga087OnEk",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 0,
+   "offset": 4.0,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F15",
+   "guid": "1AY_u5zfnVyBYRQ5erUmk2",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 2,
+   "offset": 4.0,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F12",
+   "guid": "0sKkuIiOTScPN2OBEwpSem",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 0,
+   "offset": 10.6,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F16",
+   "guid": "3CIw8IdtjIxvSe0u8EkUn5",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 2,
+   "offset": 10.6,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F13",
+   "guid": "1huoTgjhTIfBD5x6UNZfUg",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 0,
+   "offset": 13.1,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F17",
+   "guid": "3oRqCsT5jGGOkwDCajNotY",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 2,
+   "offset": 13.1,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F18",
+   "guid": "1XidAvXILMueaKSKTXFOzk",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 1,
+   "offset": 2.0,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "F19",
+   "guid": "0FyovS3gnOJ8b4Up8pSTHz",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M11",
+   "segment": 3,
+   "offset": 7.8,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "doing"
+  },
+  {
+   "id": "P13",
+   "guid": "2gkaynrNXTuPW7xFa52noB",
+   "kind": "door",
+   "catalog": "PI83",
+   "wall": "M13",
+   "segment": 0,
+   "offset": 3.0,
+   "width": 0.83,
+   "height": 2.04,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "bois",
+   "leaf_material": "bois",
+   "lot": "05",
+   "status": "todo"
+  },
+  {
+   "id": "P14",
+   "guid": "13kE7u0xfLiOss7zCvViny",
+   "kind": "door",
+   "catalog": "PI83",
+   "wall": "M14",
+   "segment": 0,
+   "offset": 3.0,
+   "width": 0.83,
+   "height": 2.04,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "bois",
+   "leaf_material": "bois",
+   "lot": "05",
+   "status": "todo"
+  },
+  {
+   "id": "PF21",
+   "guid": "2u7wfVbYTL880iFgeSxkEI",
+   "kind": "french_window",
+   "catalog": "PF",
+   "wall": "M21",
+   "segment": 0,
+   "offset": 6.2,
+   "width": 1.4,
+   "height": 2.15,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "PF22",
+   "guid": "2FBshQT3jM0x0ee1ZU8esR",
+   "kind": "french_window",
+   "catalog": "PF",
+   "wall": "M21",
+   "segment": 0,
+   "offset": 8.4,
+   "width": 1.4,
+   "height": 2.15,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F20",
+   "guid": "222QvImXDLEgM3XQgZixHf",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 0,
+   "offset": 1.5,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F24",
+   "guid": "32$yOPwBXN9A5bA2oU2Jps",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 2,
+   "offset": 1.5,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F21",
+   "guid": "0j5fsReAvURf25KHGPF38E",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 0,
+   "offset": 4.0,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F25",
+   "guid": "2k9R4HF9TRfeEocKu6F9OO",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 2,
+   "offset": 4.0,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F22",
+   "guid": "22VYGDKarScg95LHe0SWLh",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 0,
+   "offset": 10.6,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F26",
+   "guid": "1jPUlWDQLLqParzi7umF5q",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 2,
+   "offset": 10.6,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F23",
+   "guid": "3HANehCVrTnfwtHHxG38nL",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 0,
+   "offset": 13.1,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F27",
+   "guid": "2GBAlWm$vTVg3q7_3ft$5d",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 2,
+   "offset": 13.1,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F28",
+   "guid": "1Sg97z5dTLOA03H5XRA5ed",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 1,
+   "offset": 2.0,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F29",
+   "guid": "132s9MT25GsOw9djxQzxxs",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M21",
+   "segment": 3,
+   "offset": 7.8,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "P23",
+   "guid": "16TwWmnofTW9XpRGz7nrxz",
+   "kind": "door",
+   "catalog": "PI83",
+   "wall": "M23",
+   "segment": 0,
+   "offset": 3.0,
+   "width": 0.83,
+   "height": 2.04,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "bois",
+   "leaf_material": "bois",
+   "lot": "05",
+   "status": "todo"
+  },
+  {
+   "id": "P24",
+   "guid": "2nVcFQGZbVmhCv9q7FJ1Fd",
+   "kind": "door",
+   "catalog": "PI83",
+   "wall": "M24",
+   "segment": 0,
+   "offset": 3.0,
+   "width": 0.83,
+   "height": 2.04,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "bois",
+   "leaf_material": "bois",
+   "lot": "05",
+   "status": "todo"
+  }
+ ],
+ "slabs": [
+  {
+   "id": "D0",
+   "guid": "2nZnMf$2LIPhLOC2Bga4o9",
+   "level": "RDC",
+   "kind": "base",
+   "thickness": 0.2,
+   "top": 0.0,
+   "material": "beton",
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     0,
+     11
+    ]
+   ],
+   "holes": [],
+   "lot": "01",
+   "status": "done"
+  },
+  {
+   "id": "D1",
+   "guid": "1Krqvv3HbRpx2xyYYkhPlR",
+   "level": "R1",
+   "kind": "floor",
+   "thickness": 0.2,
+   "top": 0.0,
+   "material": "beton",
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     0,
+     11
+    ]
+   ],
+   "holes": [],
+   "lot": "02",
+   "status": "done"
+  },
+  {
+   "id": "D2",
+   "guid": "0q_W7ILvXQsgOEwfYStYBE",
+   "level": "R2",
+   "kind": "floor",
+   "thickness": 0.2,
+   "top": 0.0,
+   "material": "beton",
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     0,
+     11
+    ]
+   ],
+   "holes": [],
+   "lot": "02",
+   "status": "doing"
+  },
+  {
+   "id": "D3",
+   "guid": "2yh$_ViLTI_x9SEMmvSren",
+   "level": "R2",
+   "kind": "floor",
+   "thickness": 0.2,
+   "top": 2.9,
+   "material": "beton",
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     0,
+     11
+    ]
+   ],
+   "holes": [],
+   "lot": "02",
+   "status": "todo"
+  }
+ ],
+ "roofs": [
+  {
+   "id": "T1",
+   "guid": "0dp5Uo49zI_vKymzoiP2Qa",
+   "level": "R2",
+   "kind": "flat",
+   "outline_from": "M21",
+   "ridge_axis": "x",
+   "pitch_pct": 0.0,
+   "overhang": 0.0,
+   "eave_height": 2.9,
+   "thickness": 0.25,
+   "material": "terrasse",
+   "lot": "03",
+   "status": "todo"
+  }
+ ],
+ "columns": [],
+ "beams": [],
+ "rooms": [
+  {
+   "id": "S01",
+   "guid": "0DxhowV4bO7ei_$rbcXe8X",
+   "level": "RDC",
+   "name": "Logement A, séjour",
+   "seed": [
+    4.114,
+    2.896
+   ],
+   "outline": [
+    [
+     0.328,
+     0.328
+    ],
+    [
+     7.9,
+     0.328
+    ],
+    [
+     7.9,
+     5.464
+    ],
+    [
+     0.328,
+     5.464
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S02",
+   "guid": "0jE8SLoBnIdes99UUMCYTl",
+   "level": "RDC",
+   "name": "Logement A, chambres",
+   "seed": [
+    4.114,
+    8.104
+   ],
+   "outline": [
+    [
+     0.328,
+     5.536
+    ],
+    [
+     7.9,
+     5.536
+    ],
+    [
+     7.9,
+     10.672
+    ],
+    [
+     0.328,
+     10.672
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S03",
+   "guid": "2vIJDyYzLOq8gOuxG7hS2z",
+   "level": "RDC",
+   "name": "Logement B, séjour",
+   "seed": [
+    11.886,
+    2.896
+   ],
+   "outline": [
+    [
+     8.1,
+     0.328
+    ],
+    [
+     15.672,
+     0.328
+    ],
+    [
+     15.672,
+     5.464
+    ],
+    [
+     8.1,
+     5.464
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S04",
+   "guid": "3PgA6rH_zOHRt6D3wwZP6V",
+   "level": "RDC",
+   "name": "Logement B, chambres",
+   "seed": [
+    11.886,
+    8.104
+   ],
+   "outline": [
+    [
+     8.1,
+     5.536
+    ],
+    [
+     15.672,
+     5.536
+    ],
+    [
+     15.672,
+     10.672
+    ],
+    [
+     8.1,
+     10.672
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S11",
+   "guid": "2bXnGXL81Jgx5F2i4Ki8kf",
+   "level": "R1",
+   "name": "Logement A, séjour",
+   "seed": [
+    4.114,
+    2.896
+   ],
+   "outline": [
+    [
+     0.328,
+     0.328
+    ],
+    [
+     7.9,
+     0.328
+    ],
+    [
+     7.9,
+     5.464
+    ],
+    [
+     0.328,
+     5.464
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S12",
+   "guid": "2NtleWke9LrPWUiYF9DveY",
+   "level": "R1",
+   "name": "Logement A, chambres",
+   "seed": [
+    4.114,
+    8.104
+   ],
+   "outline": [
+    [
+     0.328,
+     5.536
+    ],
+    [
+     7.9,
+     5.536
+    ],
+    [
+     7.9,
+     10.672
+    ],
+    [
+     0.328,
+     10.672
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S13",
+   "guid": "3npkvybNHHQhj5JI3nLfkC",
+   "level": "R1",
+   "name": "Logement B, séjour",
+   "seed": [
+    11.886,
+    2.896
+   ],
+   "outline": [
+    [
+     8.1,
+     0.328
+    ],
+    [
+     15.672,
+     0.328
+    ],
+    [
+     15.672,
+     5.464
+    ],
+    [
+     8.1,
+     5.464
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S14",
+   "guid": "1xxLb2$XrK9QD7wHkXKmr5",
+   "level": "R1",
+   "name": "Logement B, chambres",
+   "seed": [
+    11.886,
+    8.104
+   ],
+   "outline": [
+    [
+     8.1,
+     5.536
+    ],
+    [
+     15.672,
+     5.536
+    ],
+    [
+     15.672,
+     10.672
+    ],
+    [
+     8.1,
+     10.672
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S21",
+   "guid": "0RDTDQCiDQKABTw6CTaACl",
+   "level": "R2",
+   "name": "Logement A, séjour",
+   "seed": [
+    4.114,
+    2.896
+   ],
+   "outline": [
+    [
+     0.328,
+     0.328
+    ],
+    [
+     7.9,
+     0.328
+    ],
+    [
+     7.9,
+     5.464
+    ],
+    [
+     0.328,
+     5.464
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S22",
+   "guid": "1B$IBZo0bO9v2ndeHkZl6J",
+   "level": "R2",
+   "name": "Logement A, chambres",
+   "seed": [
+    4.114,
+    8.104
+   ],
+   "outline": [
+    [
+     0.328,
+     5.536
+    ],
+    [
+     7.9,
+     5.536
+    ],
+    [
+     7.9,
+     10.672
+    ],
+    [
+     0.328,
+     10.672
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S23",
+   "guid": "0Yj6ReulnT6fBAy8_R0oUv",
+   "level": "R2",
+   "name": "Logement B, séjour",
+   "seed": [
+    11.886,
+    2.896
+   ],
+   "outline": [
+    [
+     8.1,
+     0.328
+    ],
+    [
+     15.672,
+     0.328
+    ],
+    [
+     15.672,
+     5.464
+    ],
+    [
+     8.1,
+     5.464
+    ]
+   ],
+   "floor_material": "bois"
+  },
+  {
+   "id": "S24",
+   "guid": "1v7ES2WmvQ7BHbq73$2_fU",
+   "level": "R2",
+   "name": "Logement B, chambres",
+   "seed": [
+    11.886,
+    8.104
+   ],
+   "outline": [
+    [
+     8.1,
+     5.536
+    ],
+    [
+     15.672,
+     5.536
+    ],
+    [
+     15.672,
+     10.672
+    ],
+    [
+     8.1,
+     10.672
+    ]
+   ],
+   "floor_material": "bois"
+  }
+ ],
+ "viewpoints": [
+  {
+   "id": "V1",
+   "name": "Rue",
+   "level": "RDC",
+   "position": [
+    8.0,
+    -9.0
+   ],
+   "yaw_deg": 0,
+   "pitch_deg": 6
+  },
+  {
+   "id": "V2",
+   "name": "Séjour A",
+   "level": "R1",
+   "position": [
+    4.0,
+    2.5
+   ],
+   "yaw_deg": 330,
+   "pitch_deg": -5
+  }
+ ],
+ "progress": {
+  "lots": [
+   {
+    "code": "01",
+    "name": "Fondations"
+   },
+   {
+    "code": "02",
+    "name": "Murs, gros œuvre"
+   },
+   {
+    "code": "03",
+    "name": "Toiture"
+   },
+   {
+    "code": "04",
+    "name": "Ouvertures, menuiseries"
+   },
+   {
+    "code": "05",
+    "name": "Cloisons, plâtrerie"
+   },
+   {
+    "code": "06",
+    "name": "Charpente, ossature"
+   }
+  ],
+  "log": []
+ },
+ "reserves": [
+  {
+   "id": "R1",
+   "element": "M12",
+   "point": [
+    8.0,
+    4.0,
+    4.2
+   ],
+   "title": "Nid de cailloux sur le voile de refend",
+   "lot": "02",
+   "severity": "major",
+   "assignee": "Maçonnerie Técher",
+   "due": "2026-12-15",
+   "status": "open",
+   "created": "2026-12-04"
+  },
+  {
+   "id": "R2",
+   "element": "F00",
+   "point": [
+    2.1,
+    -0.05,
+    1.6
+   ],
+   "title": "Joint de menuiserie absent",
+   "lot": "04",
+   "severity": "minor",
+   "assignee": "Alu Réunion",
+   "due": "2026-12-22",
+   "status": "open",
+   "created": "2026-12-04"
+  }
+ ]
+}

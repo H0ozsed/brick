@@ -39,6 +39,24 @@ target_link_libraries(${APP_NAME}_core
         guillaume
 )
 
+# The building model of Brick Chantier and its geometry, in plain C++ with
+# glm only: no engine, no UI, no Python. The hosts turn its meshes into
+# engine objects.
+add_library(${APP_NAME}_bim STATIC
+    bim/Model.cpp
+    bim/ModelText.cpp
+)
+
+target_include_directories(${APP_NAME}_bim
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+target_link_libraries(${APP_NAME}_bim
+    PUBLIC
+        glm
+)
+
 add_library(${APP_NAME}_scripting STATIC
     scripting/Scripting.cpp
 )
@@ -66,6 +84,12 @@ if(APP_DEV_MODE)
         target_compile_options(${APP_NAME}_core PRIVATE /W4 /WX)
     else()
         target_compile_options(${APP_NAME}_core PRIVATE
+            -Wall
+            -Wextra
+            -Wpedantic
+            -Werror
+        )
+        target_compile_options(${APP_NAME}_bim PRIVATE
             -Wall
             -Wextra
             -Wpedantic

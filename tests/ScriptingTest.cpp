@@ -170,6 +170,10 @@ int main(int argc, char **argv)
 				   "on_update reads index and clicks and writes status");
 			expect(services.quitRequested,
 				   "host.request_quit() sets the quit flag");
+			expect(services.bim.incoming == "#kaskad-bim/1\nPROJ | fixture\n"
+					   && services.bim.message == "model of 0 characters",
+				   "host.bim reads model and active, writes incoming and "
+				   "message");
 
 			// A read-only field must stay read-only from Python.
 			const mais::Error readOnly =

@@ -105,11 +105,33 @@ namespace app::scripting
 		std::string message;	   ///< Last result, shown in the window
 	};
 
+	/**
+	 * @brief What the building-site mode (Brick Chantier) and the script
+	 * exchange about the building model.
+	 *
+	 * The model travels as the text lines of src/bim/ModelText.hpp; the
+	 * script reads and writes the `kaskad-bim/1` JSON files (scripts/bim.py),
+	 * merges the statuses and reserves sent back, and writes the site report.
+	 */
+	struct BimBridge {
+		/// Request, cleared by the script once taken: "", "open" (argument:
+		/// path of a .bim.json), "save" or "report" (argument: the
+		/// brick-site/1 JSON document of the site).
+		std::string request;
+		std::string argument;	 ///< Path or document of the request
+		std::string model;		 ///< The current model (written by C++)
+		std::string incoming;	 ///< A model to show (written by Python)
+		std::string path;		 ///< File of the model shown (by Python)
+		std::string message;	 ///< Last result, shown in the window
+		bool active = false;	 ///< The building-site mode is shown
+	};
+
 	struct Services {
 		Settings settings;			   ///< The proposal handed to `configure`
 		FrameContext frame;			   ///< The context handed to the hooks
 		bool quitRequested = false;	   ///< Set by `host.request_quit()`
 		BrickBridge brick;			   ///< Files and sharing, see BrickBridge
+		BimBridge bim;				   ///< Building model, see BimBridge
 	};
 
 	/**

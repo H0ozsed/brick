@@ -1,0 +1,1553 @@
+{
+ "format": "kaskad-bim/1",
+ "project": {
+  "name": "Hangar logistique Port-Est",
+  "client": "Port Réunion Logistique",
+  "address": "ZAC Pierre Lagourgue, 97420 Le Port",
+  "author": "Kaskad",
+  "created": "2026-12-06T09:00:00Z",
+  "north_deg": 0
+ },
+ "materials": [
+  {
+   "id": "beton",
+   "label": "Béton banché",
+   "code": "concrete",
+   "rgb": "#a9a8a2"
+  },
+  {
+   "id": "parpaing",
+   "label": "Parpaing creux 20",
+   "code": "block",
+   "rgb": "#b9b4aa"
+  },
+  {
+   "id": "brique",
+   "label": "Brique terre cuite",
+   "code": "brick",
+   "rgb": "#b5643c"
+  },
+  {
+   "id": "enduit",
+   "label": "Enduit gratté",
+   "code": "render",
+   "rgb": "#ece6da"
+  },
+  {
+   "id": "placo",
+   "label": "Plaque de plâtre",
+   "code": "plaster",
+   "rgb": "#f1eee8"
+  },
+  {
+   "id": "isolant",
+   "label": "Laine minérale",
+   "code": "insulation",
+   "rgb": "#e9d9a6"
+  },
+  {
+   "id": "bois",
+   "label": "Chêne",
+   "code": "wood",
+   "rgb": "#b0814f"
+  },
+  {
+   "id": "douglas",
+   "label": "Douglas lamellé-collé",
+   "code": "wood",
+   "rgb": "#c49a64"
+  },
+  {
+   "id": "plancher",
+   "label": "Parquet chêne sur solives",
+   "code": "wood",
+   "rgb": "#a8774a"
+  },
+  {
+   "id": "bardage-bois",
+   "label": "Bardage mélèze",
+   "code": "wood",
+   "rgb": "#9c7a54"
+  },
+  {
+   "id": "tuile",
+   "label": "Tuile terre cuite",
+   "code": "tile",
+   "rgb": "#b4583a"
+  },
+  {
+   "id": "ardoise",
+   "label": "Ardoise naturelle",
+   "code": "slate",
+   "rgb": "#4a5157"
+  },
+  {
+   "id": "acier",
+   "label": "Acier S235 galvanisé",
+   "code": "steel",
+   "rgb": "#6f7a82"
+  },
+  {
+   "id": "alu",
+   "label": "Aluminium RAL 7016",
+   "code": "metal",
+   "rgb": "#3b4146"
+  },
+  {
+   "id": "bardage",
+   "label": "Bac acier RAL 9006",
+   "code": "cladding",
+   "rgb": "#8c979c"
+  },
+  {
+   "id": "vitrage",
+   "label": "Double vitrage",
+   "code": "glass",
+   "rgb": "#9fdad1"
+  },
+  {
+   "id": "terrasse",
+   "label": "Toiture-terrasse gravillonnée",
+   "code": "concrete",
+   "rgb": "#8d8f8c"
+  }
+ ],
+ "wall_types": [
+  {
+   "id": "parpaing-33",
+   "label": "Mur parpaing 20 + doublage 10+1",
+   "layers": [
+    {
+     "material": "enduit",
+     "thickness": 0.015
+    },
+    {
+     "material": "parpaing",
+     "thickness": 0.2,
+     "core": true
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.1
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "beton-33",
+   "label": "Mur béton banché 18 + doublage 12+1",
+   "layers": [
+    {
+     "material": "enduit",
+     "thickness": 0.015
+    },
+    {
+     "material": "beton",
+     "thickness": 0.18,
+     "core": true
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.12
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "brique-33",
+   "label": "Mur brique 20 + doublage 10+1",
+   "layers": [
+    {
+     "material": "enduit",
+     "thickness": 0.015
+    },
+    {
+     "material": "brique",
+     "thickness": 0.2,
+     "core": true
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.1
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "ossature-18",
+   "label": "Mur ossature bois 145 + bardage",
+   "layers": [
+    {
+     "material": "bardage-bois",
+     "thickness": 0.022
+    },
+    {
+     "material": "douglas",
+     "thickness": 0.145,
+     "core": true
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "refend-20",
+   "label": "Voile béton 20",
+   "layers": [
+    {
+     "material": "beton",
+     "thickness": 0.2,
+     "core": true
+    }
+   ]
+  },
+  {
+   "id": "parpaing-20",
+   "label": "Mur parpaing 20 brut",
+   "layers": [
+    {
+     "material": "parpaing",
+     "thickness": 0.2,
+     "core": true
+    }
+   ]
+  },
+  {
+   "id": "cloison-7",
+   "label": "Cloison 72/48",
+   "layers": [
+    {
+     "material": "placo",
+     "thickness": 0.013
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.046,
+     "core": true
+    },
+    {
+     "material": "placo",
+     "thickness": 0.013
+    }
+   ]
+  },
+  {
+   "id": "semelle-50",
+   "label": "Semelle filante béton 50 x 40",
+   "layers": [
+    {
+     "material": "beton",
+     "thickness": 0.5,
+     "core": true
+    }
+   ]
+  },
+  {
+   "id": "soubassement-20",
+   "label": "Soubassement béton 20",
+   "layers": [
+    {
+     "material": "beton",
+     "thickness": 0.2,
+     "core": true
+    }
+   ]
+  },
+  {
+   "id": "bardage-12",
+   "label": "Bardage double peau bac acier",
+   "layers": [
+    {
+     "material": "bardage",
+     "thickness": 0.02
+    },
+    {
+     "material": "isolant",
+     "thickness": 0.08,
+     "core": true
+    },
+    {
+     "material": "bardage",
+     "thickness": 0.02
+    }
+   ]
+  }
+ ],
+ "levels": [
+  {
+   "id": "RDC",
+   "name": "Rez-de-chaussée",
+   "elevation": 0.0,
+   "height": 8.0
+  }
+ ],
+ "walls": [
+  {
+   "id": "M1",
+   "guid": "1aKeVsBrvQEettLb0m$Ahp",
+   "level": "RDC",
+   "type": "soubassement-20",
+   "height": 1.0,
+   "base_offset": 0.0,
+   "reference": "exterior",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     30.0,
+     20.0
+    ],
+    [
+     0,
+     20.0
+    ]
+   ],
+   "closed": true,
+   "lot": "02",
+   "status": "done"
+  },
+  {
+   "id": "M2",
+   "guid": "3x_sfTU$HMtRVpzEwAew7w",
+   "level": "RDC",
+   "type": "bardage-12",
+   "height": 6.0,
+   "base_offset": 1.0,
+   "reference": "exterior",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     30.0,
+     20.0
+    ],
+    [
+     0,
+     20.0
+    ]
+   ],
+   "closed": true,
+   "lot": "06",
+   "status": "doing"
+  },
+  {
+   "id": "M3",
+   "guid": "3xQwvnRGvHcgtdM5kfMdVa",
+   "level": "RDC",
+   "type": "parpaing-20",
+   "height": 3.0,
+   "base_offset": 0.0,
+   "reference": "axis",
+   "points": [
+    [
+     24.0,
+     0.12
+    ],
+    [
+     24.0,
+     5.0
+    ],
+    [
+     29.88,
+     5.0
+    ]
+   ],
+   "closed": false,
+   "lot": "02",
+   "status": "doing"
+  }
+ ],
+ "openings": [
+  {
+   "id": "PG1",
+   "guid": "2xRGoDc69NFRO3KhoGPRF7",
+   "kind": "garage",
+   "catalog": "PG",
+   "wall": "M2",
+   "segment": 0,
+   "offset": 6.0,
+   "width": 4.0,
+   "height": 4.5,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "acier",
+   "leaf_material": "bardage",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "V1",
+   "guid": "3gal_4FXLPGw354DdB6N7z",
+   "kind": "void",
+   "catalog": "-",
+   "wall": "M1",
+   "segment": 0,
+   "offset": 6.0,
+   "width": 4.0,
+   "height": 1.0,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 0,
+   "frame_material": "beton",
+   "leaf_material": "beton",
+   "lot": "02",
+   "status": "done"
+  },
+  {
+   "id": "PG2",
+   "guid": "04LMTBy81HZxW2PeLIsQ7Z",
+   "kind": "garage",
+   "catalog": "PG",
+   "wall": "M2",
+   "segment": 0,
+   "offset": 18.0,
+   "width": 4.0,
+   "height": 4.5,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "acier",
+   "leaf_material": "bardage",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "V2",
+   "guid": "1huAFJXzDJUBzxINkwFf7K",
+   "kind": "void",
+   "catalog": "-",
+   "wall": "M1",
+   "segment": 0,
+   "offset": 18.0,
+   "width": 4.0,
+   "height": 1.0,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 0,
+   "frame_material": "beton",
+   "leaf_material": "beton",
+   "lot": "02",
+   "status": "done"
+  },
+  {
+   "id": "P1",
+   "guid": "0Gom$mPcjID9fkKx3SqVi0",
+   "kind": "door",
+   "catalog": "PE90",
+   "wall": "M2",
+   "segment": 0,
+   "offset": 26.0,
+   "width": 0.9,
+   "height": 2.15,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 1,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "V3",
+   "guid": "1v_cW0601KhAIF6fkUV4VL",
+   "kind": "void",
+   "catalog": "-",
+   "wall": "M1",
+   "segment": 0,
+   "offset": 26.0,
+   "width": 0.9,
+   "height": 1.0,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 0,
+   "frame_material": "beton",
+   "leaf_material": "beton",
+   "lot": "02",
+   "status": "done"
+  },
+  {
+   "id": "F1",
+   "guid": "1wjHmnh_LPaPozcm71lcEx",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M2",
+   "segment": 0,
+   "offset": 27.6,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 1.1,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F2",
+   "guid": "1J8egBT6XNlAHNGdwB56kc",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M2",
+   "segment": 1,
+   "offset": 3.0,
+   "width": 2.4,
+   "height": 1.0,
+   "sill": 4.2,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F5",
+   "guid": "2fx6NsnRLO4gwbSMIh3NbX",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M2",
+   "segment": 3,
+   "offset": 3.0,
+   "width": 2.4,
+   "height": 1.0,
+   "sill": 4.2,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F3",
+   "guid": "2jx3W1riHQIwcU01e2E9mz",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M2",
+   "segment": 1,
+   "offset": 8.8,
+   "width": 2.4,
+   "height": 1.0,
+   "sill": 4.2,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F6",
+   "guid": "1$uin7uTXT3g36i1NovElo",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M2",
+   "segment": 3,
+   "offset": 8.8,
+   "width": 2.4,
+   "height": 1.0,
+   "sill": 4.2,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F4",
+   "guid": "1ZNd8wPzXTwRxOcS2Pb4AH",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M2",
+   "segment": 1,
+   "offset": 14.6,
+   "width": 2.4,
+   "height": 1.0,
+   "sill": 4.2,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "F7",
+   "guid": "2qEXdLccnNzPhfycoU3K$R",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M2",
+   "segment": 3,
+   "offset": 14.6,
+   "width": 2.4,
+   "height": 1.0,
+   "sill": 4.2,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  },
+  {
+   "id": "P2",
+   "guid": "1uUtGRYunLOxoQQma4qJG2",
+   "kind": "door",
+   "catalog": "PI93",
+   "wall": "M3",
+   "segment": 1,
+   "offset": 1.4,
+   "width": 0.93,
+   "height": 2.04,
+   "sill": 0.0,
+   "hinge": "start",
+   "swing": "right",
+   "leaves": 1,
+   "frame_material": "bois",
+   "leaf_material": "bois",
+   "lot": "05",
+   "status": "todo"
+  },
+  {
+   "id": "F8",
+   "guid": "3gqlm6BezHUwd15XV7jC9z",
+   "kind": "window",
+   "catalog": "F120",
+   "wall": "M3",
+   "segment": 0,
+   "offset": 2.6,
+   "width": 1.2,
+   "height": 1.35,
+   "sill": 0.9,
+   "hinge": "start",
+   "swing": "left",
+   "leaves": 2,
+   "frame_material": "alu",
+   "leaf_material": "alu",
+   "lot": "04",
+   "status": "todo"
+  }
+ ],
+ "slabs": [
+  {
+   "id": "D0",
+   "guid": "0YP$LzmezVKeTZTjibwCcZ",
+   "level": "RDC",
+   "kind": "base",
+   "thickness": 0.2,
+   "top": 0.0,
+   "material": "beton",
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     30.0,
+     0
+    ],
+    [
+     30.0,
+     20.0
+    ],
+    [
+     0,
+     20.0
+    ]
+   ],
+   "holes": [],
+   "lot": "01",
+   "status": "done"
+  }
+ ],
+ "roofs": [
+  {
+   "id": "T1",
+   "guid": "3ELKUD69vRrBMGsRb0494A",
+   "level": "RDC",
+   "kind": "gable",
+   "outline_from": "M2",
+   "ridge_axis": "x",
+   "pitch_pct": 10,
+   "overhang": 0.3,
+   "eave_height": 7.0,
+   "thickness": 0.12,
+   "material": "bardage",
+   "lot": "03",
+   "status": "todo"
+  }
+ ],
+ "columns": [
+  {
+   "id": "MF1",
+   "guid": "0EyzI8jmLJNes330OhrcSm",
+   "level": "RDC",
+   "position": [
+    0.27,
+    0.27
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C1",
+   "guid": "2PaARbxibSHBJaLBTt4R64",
+   "level": "RDC",
+   "position": [
+    0.27,
+    0.27
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF2",
+   "guid": "0DoL9ycBvQWw8xVnuswue2",
+   "level": "RDC",
+   "position": [
+    0.27,
+    19.73
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C2",
+   "guid": "1vHH0ftWvQdgtTuAUcTK1R",
+   "level": "RDC",
+   "position": [
+    0.27,
+    19.73
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF3",
+   "guid": "2Brv_O3L5VEvwA4H$jbstA",
+   "level": "RDC",
+   "position": [
+    6,
+    0.27
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C3",
+   "guid": "05WkdgOojGZeMa9bdjZdwZ",
+   "level": "RDC",
+   "position": [
+    6,
+    0.27
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF4",
+   "guid": "1tzTNryMDOq9OsGM5tikwn",
+   "level": "RDC",
+   "position": [
+    6,
+    19.73
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C4",
+   "guid": "12K_QdMtbHueFh6SxjguMb",
+   "level": "RDC",
+   "position": [
+    6,
+    19.73
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF5",
+   "guid": "2kTaWHEOvItx3UXaIfNW6t",
+   "level": "RDC",
+   "position": [
+    12,
+    0.27
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C5",
+   "guid": "3swn98NmzMFQv$IJWYReKV",
+   "level": "RDC",
+   "position": [
+    12,
+    0.27
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF6",
+   "guid": "3lctucCFvH_vUptMSNECV8",
+   "level": "RDC",
+   "position": [
+    12,
+    19.73
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C6",
+   "guid": "3Iy9PqOg1LtgaI0xIe2aAK",
+   "level": "RDC",
+   "position": [
+    12,
+    19.73
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF7",
+   "guid": "1dnh$5G0nQn9m_rvsa5_cT",
+   "level": "RDC",
+   "position": [
+    18,
+    0.27
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C7",
+   "guid": "3ydSIZrVvT7OqtGPHfNzIY",
+   "level": "RDC",
+   "position": [
+    18,
+    0.27
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF8",
+   "guid": "0zJuNUKd9KoeB7veE0EpSC",
+   "level": "RDC",
+   "position": [
+    18,
+    19.73
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C8",
+   "guid": "35HUtfvpDVVwf6pY0ilXM7",
+   "level": "RDC",
+   "position": [
+    18,
+    19.73
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF9",
+   "guid": "3lF9rwNNPV6PDw85GRYpSz",
+   "level": "RDC",
+   "position": [
+    24,
+    0.27
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C9",
+   "guid": "20uLR5zuHTvREN$KPKczmL",
+   "level": "RDC",
+   "position": [
+    24,
+    0.27
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF10",
+   "guid": "3xSqc9C9nKJRfGxa3d1dDO",
+   "level": "RDC",
+   "position": [
+    24,
+    19.73
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C10",
+   "guid": "2AFGLVJZDIuglBSqGtgTSH",
+   "level": "RDC",
+   "position": [
+    24,
+    19.73
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF11",
+   "guid": "2D8lb69ffQN87vzLu3wluV",
+   "level": "RDC",
+   "position": [
+    29.73,
+    0.27
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C11",
+   "guid": "0B7BPMAZDIx8T7vXU9H0c5",
+   "level": "RDC",
+   "position": [
+    29.73,
+    0.27
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF12",
+   "guid": "1BivOC4ubS2BwHk3juFc24",
+   "level": "RDC",
+   "position": [
+    29.73,
+    19.73
+   ],
+   "width": 1.0,
+   "depth": 1.0,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C12",
+   "guid": "2y3ovGefnVA8RfT9mjuN5F",
+   "level": "RDC",
+   "position": [
+    29.73,
+    19.73
+   ],
+   "width": 0.3,
+   "depth": 0.3,
+   "height": 7.0,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF13",
+   "guid": "3uhqd0G0fJhO6qpCodLSN9",
+   "level": "RDC",
+   "position": [
+    0.27,
+    6.667
+   ],
+   "width": 0.8,
+   "depth": 0.8,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C13",
+   "guid": "0Zi$OUCJrIqPvNK4bQiPsY",
+   "level": "RDC",
+   "position": [
+    0.27,
+    6.667
+   ],
+   "width": 0.24,
+   "depth": 0.24,
+   "height": 7.6,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF14",
+   "guid": "21cHBKUYnGZRQOFWG2PyZI",
+   "level": "RDC",
+   "position": [
+    29.73,
+    6.667
+   ],
+   "width": 0.8,
+   "depth": 0.8,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C14",
+   "guid": "3bxRTNkmLGaOZs4PXm$AP6",
+   "level": "RDC",
+   "position": [
+    29.73,
+    6.667
+   ],
+   "width": 0.24,
+   "depth": 0.24,
+   "height": 7.6,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "doing"
+  },
+  {
+   "id": "MF15",
+   "guid": "0UuOeOaK5SC8PLdl8jtMAC",
+   "level": "RDC",
+   "position": [
+    0.27,
+    13.333
+   ],
+   "width": 0.8,
+   "depth": 0.8,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C15",
+   "guid": "1vc1s2mgfQsgJTsTQmxQQp",
+   "level": "RDC",
+   "position": [
+    0.27,
+    13.333
+   ],
+   "width": 0.24,
+   "depth": 0.24,
+   "height": 7.6,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "MF16",
+   "guid": "22GSYwTwnQfw5RUgbH244E",
+   "level": "RDC",
+   "position": [
+    29.73,
+    13.333
+   ],
+   "width": 0.8,
+   "depth": 0.8,
+   "height": 0.8,
+   "base_offset": -1.0,
+   "material": "beton",
+   "lot": "01",
+   "status": "checked"
+  },
+  {
+   "id": "C16",
+   "guid": "0oHiHqp_DNJwj9i1RV5$Qz",
+   "level": "RDC",
+   "position": [
+    29.73,
+    13.333
+   ],
+   "width": 0.24,
+   "depth": 0.24,
+   "height": 7.6,
+   "base_offset": 0.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "doing"
+  }
+ ],
+ "beams": [
+  {
+   "id": "B1",
+   "guid": "0zfCpaukTVhx0LCnvFxLio",
+   "level": "RDC",
+   "a": [
+    0.27,
+    0.27
+   ],
+   "b": [
+    0.27,
+    19.73
+   ],
+   "width": 0.2,
+   "depth": 0.45,
+   "top": 7.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "B2",
+   "guid": "0YV2Twl81VXh3xCWgIs5zM",
+   "level": "RDC",
+   "a": [
+    6,
+    0.27
+   ],
+   "b": [
+    6,
+    19.73
+   ],
+   "width": 0.2,
+   "depth": 0.45,
+   "top": 7.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "B3",
+   "guid": "1DfdPW9DHG_uxW0ymHKckv",
+   "level": "RDC",
+   "a": [
+    12,
+    0.27
+   ],
+   "b": [
+    12,
+    19.73
+   ],
+   "width": 0.2,
+   "depth": 0.45,
+   "top": 7.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "B4",
+   "guid": "0CH5MSmTPHhgKFesH9PZlP",
+   "level": "RDC",
+   "a": [
+    18,
+    0.27
+   ],
+   "b": [
+    18,
+    19.73
+   ],
+   "width": 0.2,
+   "depth": 0.45,
+   "top": 7.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "B5",
+   "guid": "3UTALGo2jMCBowrkFXUzfl",
+   "level": "RDC",
+   "a": [
+    24,
+    0.27
+   ],
+   "b": [
+    24,
+    19.73
+   ],
+   "width": 0.2,
+   "depth": 0.45,
+   "top": 7.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "doing"
+  },
+  {
+   "id": "B6",
+   "guid": "1iOAM9zyDIjeX87YuimZ4e",
+   "level": "RDC",
+   "a": [
+    29.73,
+    0.27
+   ],
+   "b": [
+    29.73,
+    19.73
+   ],
+   "width": 0.2,
+   "depth": 0.45,
+   "top": 7.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "doing"
+  },
+  {
+   "id": "B7",
+   "guid": "2_vjMZijTUtRuc9Fn_bNG5",
+   "level": "RDC",
+   "a": [
+    0.27,
+    0.27
+   ],
+   "b": [
+    29.73,
+    0.27
+   ],
+   "width": 0.2,
+   "depth": 0.3,
+   "top": 7.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "B8",
+   "guid": "31ny6H7pPVr89QPxt3ShoX",
+   "level": "RDC",
+   "a": [
+    0.27,
+    19.73
+   ],
+   "b": [
+    29.73,
+    19.73
+   ],
+   "width": 0.2,
+   "depth": 0.3,
+   "top": 7.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "done"
+  },
+  {
+   "id": "B9",
+   "guid": "1RCr8WTG5RG9ekjy8ttG4L",
+   "level": "RDC",
+   "a": [
+    0.27,
+    10.0
+   ],
+   "b": [
+    29.73,
+    10.0
+   ],
+   "width": 0.2,
+   "depth": 0.3,
+   "top": 8.0,
+   "material": "acier",
+   "lot": "06",
+   "status": "todo"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "S1",
+   "guid": "2T9iUB9JfQ193zD71a4bvT",
+   "level": "RDC",
+   "name": "Zone de stockage",
+   "seed": [
+    15.0,
+    10.0
+   ],
+   "outline": [
+    [
+     0.12,
+     0.12
+    ],
+    [
+     29.88,
+     0.12
+    ],
+    [
+     29.88,
+     19.88
+    ],
+    [
+     0.12,
+     19.88
+    ]
+   ],
+   "floor_material": "beton"
+  },
+  {
+   "id": "S2",
+   "guid": "1LqdJ$oaLLLByWGt1GsZuh",
+   "level": "RDC",
+   "name": "Bureau",
+   "seed": [
+    26.99,
+    2.51
+   ],
+   "outline": [
+    [
+     24.1,
+     0.12
+    ],
+    [
+     29.88,
+     0.12
+    ],
+    [
+     29.88,
+     4.9
+    ],
+    [
+     24.1,
+     4.9
+    ]
+   ],
+   "floor_material": "beton"
+  }
+ ],
+ "viewpoints": [
+  {
+   "id": "V1",
+   "name": "Quai",
+   "level": "RDC",
+   "position": [
+    15.0,
+    -16.0
+   ],
+   "yaw_deg": 0,
+   "pitch_deg": 4
+  },
+  {
+   "id": "V2",
+   "name": "Intérieur",
+   "level": "RDC",
+   "position": [
+    3.0,
+    3.0
+   ],
+   "yaw_deg": 45,
+   "pitch_deg": 2
+  }
+ ],
+ "progress": {
+  "lots": [
+   {
+    "code": "01",
+    "name": "Fondations"
+   },
+   {
+    "code": "02",
+    "name": "Murs, gros œuvre"
+   },
+   {
+    "code": "03",
+    "name": "Toiture"
+   },
+   {
+    "code": "04",
+    "name": "Ouvertures, menuiseries"
+   },
+   {
+    "code": "05",
+    "name": "Cloisons, plâtrerie"
+   },
+   {
+    "code": "06",
+    "name": "Charpente, ossature"
+   }
+  ],
+  "log": []
+ },
+ "reserves": [
+  {
+   "id": "R1",
+   "element": "C2",
+   "point": [
+    0.27,
+    19.73,
+    3.5
+   ],
+   "title": "Platine de pied non scellée",
+   "lot": "06",
+   "severity": "blocking",
+   "assignee": "Charpente Métal Océan",
+   "due": "2026-12-10",
+   "status": "open",
+   "created": "2026-12-04"
+  },
+  {
+   "id": "R2",
+   "element": "M2",
+   "point": [
+    30.0,
+    9.0,
+    3.0
+   ],
+   "title": "Bac acier rayé, à remplacer",
+   "lot": "06",
+   "severity": "minor",
+   "assignee": "Charpente Métal Océan",
+   "due": "2026-12-30",
+   "status": "open",
+   "created": "2026-12-04"
+  }
+ ]
+}

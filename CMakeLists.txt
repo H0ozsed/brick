@@ -66,6 +66,7 @@ target_link_libraries(${APP_NAME}
     PRIVATE
         ${APP_NAME}_core
         ${APP_NAME}_scripting
+        ${APP_NAME}_bim
         evan
         Jolt
 )
