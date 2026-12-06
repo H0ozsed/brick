@@ -20,13 +20,20 @@ Brick n'est affilié à aucune marque de jouets. Les pièces sont génériques e
 - **Démo automatique** : la touche M (ou `BRICK_DEMO=1`) construit un mur, une tour fine et une brique mal emboîtée, lance la physique, pousse la tour puis déclenche un séisme. Pratique pour une présentation.
 - **Monuments** : [tools/landmarks.py](tools/landmarks.py) calcule en briques la Tour Eiffel, la pyramide de Gizeh, le Colisée (monuments du domaine public), un château fort et une fusée originale, dans [web/examples/](web/examples/). Une construction haute est recadrée automatiquement.
 
-## Tester en deux minutes
+## Lancer en un clic
 
 ```sh
-tools/tester.sh
+python3 lancer.py
 ```
 
-Un menu lance le site s'il ne tourne pas, puis l'appli dans le mode choisi : construction libre, démo physique, Tour Eiffel à refaire au chrono, Colisée, et les trois démos de chantier. Il ouvre aussi Brick Explorer et le suivi de chantier dans le navigateur.
+Une fenêtre propose les deux interfaces : **Brick** (construire, démo physique, Brick Explorer) et **Brick Chantier** (ouvrir la maison, l'immeuble ou le hangar, démo, suivi de chantier, plan d'architecte). Elle démarre le site toute seule. Pour l'avoir dans le menu des applications sous Linux :
+
+```sh
+sed "s|BRICK_ROOT|$PWD|g" tools/brick.desktop > ~/.local/share/applications/brick.desktop
+```
+
+`tools/tester.sh` fait la même chose dans un terminal.
+
 
 ## Deuxième usage : Brick Chantier, le suivi de chantier (BTP)
 

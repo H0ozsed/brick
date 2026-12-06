@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Brick
+Comment=Briques virtuelles et suivi de chantier (XIDER)
+Exec=python3 BRICK_ROOT/lancer.py
+Path=BRICK_ROOT
+Icon=applications-engineering
+Terminal=false
+Categories=Graphics;Education;Engineering;
