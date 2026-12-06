@@ -309,7 +309,10 @@ namespace app::desktop
 			const std::uint32_t joint = 0xd8d2c4;
 
 			if (part.shape == brick::Shape::Slope) {
-				// Roof: tiles in rows down the slope.
+				// Roof: slate-grey tiles in rows down the slope.
+				if (rgb == 0x5d4037 || rgb == 0x455a64) {
+					rgb = 0x7d838b;
+				}
 				const glm::vec3 lo = -size;
 				const glm::vec3 hi = size;
 				const float low	   = lo.y + brick::PlateHeight;
@@ -334,8 +337,8 @@ namespace app::desktop
 					const float t = static_cast<float>(row) / 5.0f;
 					const float z = lo.z + (hi.z - lo.z) * t;
 					const float y = hi.y + (low - hi.y) * t + 0.02f;
-					builder.box({ 0, y, z }, { size.x, 0.025f, 0.05f },
-								mix(rgb, 0x000000, 0.35f));
+					builder.box({ 0, y, z }, { size.x, 0.02f, 0.03f },
+								mix(rgb, 0x000000, 0.25f));
 				}
 				return builder.build();
 			}
@@ -352,8 +355,17 @@ namespace app::desktop
 				builder.box(glm::vec3(0), { 0.38f, size.y, 0.06f }, 0xd9a100);
 				return builder.build();
 			}
-			builder.box(glm::vec3(0), size, rgb);
-			const bool blocks = rgb == 0xc1440e || rgb == 0x607d8b;
+			// The white architectural model: walls and slabs in light tones.
+			std::uint32_t tone = rgb;
+			if (rgb == 0xc1440e || rgb == 0xf4f4f4) {
+				tone = 0xf3f2ee;	// walls
+			} else if (rgb == 0x9e9e9e) {
+				tone = 0xd9dadc;	// concrete slabs and footings
+			} else if (rgb == 0x607d8b) {
+				tone = 0xe4e7ea;	// cladding
+			}
+			builder.box(glm::vec3(0), size, tone);
+			const bool blocks = false;
 			if (blocks || rgb == 0x8d5a2b) {
 				// Blockwork or timber: joints every stud along the long side
 				// and one bed joint half-way up.
@@ -383,15 +395,16 @@ namespace app::desktop
 		{
 			MeshBuilder builder;
 			const float s = static_cast<float>(brick::BaseSize);
+			// A presentation plinth: a light board on a dark base.
 			builder.box({ s * 0.5f, -brick::PlateHeight * 0.5f, s * 0.5f },
-						{ s * 0.5f, brick::PlateHeight * 0.5f, s * 0.5f }, 0x8b6b4a);
-			for (int i = 0; i < 4; ++i) {
-				const float t = static_cast<float>(i) * s / 4.0f + s / 8.0f;
-				builder.box({ t, 0.01f, s * 0.5f }, { 0.03f, 0.01f, s * 0.5f }, 0x7a5c3e);
-				builder.box({ s * 0.5f, 0.01f, t }, { s * 0.5f, 0.01f, 0.03f }, 0x7a5c3e);
+						{ s * 0.5f, brick::PlateHeight * 0.5f, s * 0.5f }, 0xe9e7e1);
+			builder.box({ s * 0.5f, -brick::PlateHeight - 0.9f, s * 0.5f },
+						{ s * 0.5f + 0.6f, 0.9f, s * 0.5f + 0.6f }, 0x2b2f36);
+			for (int i = 1; i < 6; ++i) {
+				const float t = static_cast<float>(i) * s / 6.0f;
+				builder.box({ t, 0.005f, s * 0.5f }, { 0.012f, 0.005f, s * 0.5f }, 0xd2d0ca);
+				builder.box({ s * 0.5f, 0.005f, t }, { s * 0.5f, 0.005f, 0.012f }, 0xd2d0ca);
 			}
-			builder.box({ s * 0.5f, 0.02f, 0.4f }, { s * 0.5f, 0.02f, 0.4f }, 0xb8b0a0);
-			builder.box({ s * 0.5f, 0.02f, s - 0.4f }, { s * 0.5f, 0.02f, 0.4f }, 0xb8b0a0);
 			return builder.build();
 		}
 
@@ -522,7 +535,10 @@ namespace app::desktop
 	{
 		_ghost.part = std::string(brick::Parts[_partIndex].id);
 		// Same order as Sound. A missing file only silences that sound.
-		for (const char *name: { "snap", "pop", "thud", "rumble", "fanfare" }) {
+		for (const char *name:
+			 { "snap", "pop", "thud", "rumble", "fanfare", "site-block",
+			   "site-concrete", "site-wood", "site-glass", "site-steel",
+			   "site-tile" }) {
 			try {
 				_sounds.push_back(resources->loadAudioSource(
 					std::string("sounds/") + name + ".wav"));
@@ -534,8 +550,34 @@ namespace app::desktop
 		}
 	}
 
+	Workshop::Sound Workshop::materialSound(const brick::Brick &b)
+	{
+		const brick::Part *part = brick::findPart(b.part);
+		const std::uint32_t rgb = b.color & 0xffffff;
+		if (part != nullptr && part->shape == brick::Shape::Slope) {
+			return Sound::Tile;
+		}
+		switch (rgb) {
+			case 0x7fb2ff:
+				return Sound::Glass;
+			case 0xf6b800:
+				return Sound::Steel;
+			case 0x8d5a2b:
+				return Sound::Wood;
+			case 0x9e9e9e:
+				return Sound::Concrete;
+			default:
+				return Sound::Block;
+		}
+	}
+
 	void Workshop::play(Sound sound, float pitch)
 	{
+		// Site mode: the brick snap becomes the sound of the material laid.
+		if (_site && sound == Sound::Snap) {
+			sound = _siteSound;
+			pitch = 0.9f + (pitch - 0.9f) * 0.5f;
+		}
 		const auto index = static_cast<std::size_t>(sound);
 		if (index < _sounds.size() && _sounds[index]) {
 			_sounds[index]->stop();
@@ -600,7 +642,12 @@ namespace app::desktop
 	{
 		_night = night;
 		removeObject(_skyObject);
-		_skyObject = night
+		_skyObject = _site
+			// Site mode: a neutral studio backdrop, like a model on display.
+			? _engine.addMesh(
+				  skyMesh(_skyWidth, _skyWidth, 0xc9ced6, 0xf2f3f5, 0xdcdfe4),
+				  "default_material", "mesh")
+			: night
 			? _engine.addMesh(
 				  skyMesh(_skyWidth, _skyWidth, 0x060a1e, 0x23295a, 0x6b3f78),
 				  "default_material", "mesh")
@@ -680,6 +727,9 @@ namespace app::desktop
 		_engine.setObjectTransform(_baseObject, _site ? hidden : _board);
 		if (_terrainObject != 0) {
 			_engine.setObjectTransform(_terrainObject, _site ? _board : hidden);
+		}
+		if (_floorPlan != 0) {
+			_engine.setObjectTransform(_floorPlan, _board);
 		}
 		if (!_physics.running()) {
 			for (const Placed &placed: _placed) {
@@ -1012,6 +1062,7 @@ namespace app::desktop
 				return;
 			}
 		}
+		_siteSound	  = materialSound(_ghost);
 		Placed placed { _ghost, 0 };
 		placed.object = addObject(placed.brick, false);
 		placed.age	  = 0.0f;
@@ -1063,6 +1114,9 @@ namespace app::desktop
 
 	void Workshop::puff(const brick::Brick &from, int count, bool confetti)
 	{
+		if (_site) {
+			return;	   // a professional model: no dust, no confetti
+		}
 		const glm::vec3 centre = brick::centreOf(from)
 			- glm::vec3(0, brick::sizeOf(from).y * 0.5f, 0);
 		for (int i = 0; i < count; ++i) {
@@ -1216,8 +1270,11 @@ namespace app::desktop
 		_phaseDone.clear();
 		_unsupported = 0;
 		_siteDemo	 = false;
+		removeObject(_floorPlan);
+		_floorPlan = 0;
 		if (_boardPlaced) {
 			setBoardAngle(_spin);
+			setSky(_night);
 		}
 	}
 
@@ -1360,6 +1417,39 @@ namespace app::desktop
 		}
 	}	 // namespace
 
+	namespace
+	{
+		utility::graphic::Mesh floorPlanMesh(const std::vector<brick::Brick> &plan)
+		{
+			MeshBuilder builder;
+			builder.flags = glm::vec2(1.0f, 0.0f);	  // drawn ink, unlit
+			int wallLevel = 1 << 30;
+			for (const brick::Brick &b: plan) {
+				if (b.y > 0) {
+					wallLevel = std::min(wallLevel, b.y);
+				}
+			}
+			const float y	  = 0.02f;
+			const float thick = 0.035f;
+			for (const brick::Brick &b: plan) {
+				if (b.y != wallLevel && b.y != 0) {
+					continue;
+				}
+				const auto [w, d]			= brick::footprint(b);
+				const float x0				= static_cast<float>(b.x);
+				const float z0				= static_cast<float>(b.z);
+				const float x1				= x0 + static_cast<float>(w);
+				const float z1				= z0 + static_cast<float>(d);
+				const std::uint32_t ink		= b.y == 0 ? 0x9aa3ad : 0x1d2430;
+				builder.box({ (x0 + x1) * 0.5f, y, z0 }, { (x1 - x0) * 0.5f, 0.004f, thick }, ink);
+				builder.box({ (x0 + x1) * 0.5f, y, z1 }, { (x1 - x0) * 0.5f, 0.004f, thick }, ink);
+				builder.box({ x0, y, (z0 + z1) * 0.5f }, { thick, 0.004f, (z1 - z0) * 0.5f }, ink);
+				builder.box({ x1, y, (z0 + z1) * 0.5f }, { thick, 0.004f, (z1 - z0) * 0.5f }, ink);
+			}
+			return builder.build();
+		}
+	}	 // namespace
+
 	void Workshop::logEvent(const std::string &text)
 	{
 		_events.push_back({ _siteTime, text });
@@ -1414,10 +1504,8 @@ namespace app::desktop
 			blueprint.color		   = 0x2f6fd6;
 			_planObjects.push_back(addObject(blueprint, true));
 		}
-		if (_craneMast == 0) {
-			_craneMast = _engine.addMesh(craneMastMesh(), "default_material", "mesh");
-			_craneJib  = _engine.addMesh(craneJibMesh(), "default_material", "mesh");
-		}
+		setSky(false);
+		_floorPlan = _engine.addMesh(floorPlanMesh(plan), "default_material", "mesh");
 		setBoardAngle(_spin);
 		logEvent("Ouverture du chantier : " + std::to_string(plan.size())
 				 + " briques au plan, " + std::to_string(_phaseNames.size())
@@ -1540,8 +1628,7 @@ namespace app::desktop
 				logEvent("Lot termine : " + _phaseNames[p]);
 				_message	 = "Lot termine : " + _phaseNames[p] + " !";
 				_messageTime = 4.0f;
-				play(Sound::Fanfare);
-				celebrate();
+				play(Sound::Pop, 1.2f);
 			}
 			if (!done && _currentPhase == _phaseNames.size()) {
 				_currentPhase = p;
@@ -1710,6 +1797,7 @@ namespace app::desktop
 			Placed placed { b, 0, 0.0f };
 			placed.object = addObject(b, false);
 			_placed.push_back(placed);
+			_siteSound = materialSound(b);
 			play(Sound::Snap, 0.85f + 0.05f * static_cast<float>(_siteDemoNext % 6));
 			if (_siteDemoNext == _plan.size() / 2 && !_placed.empty()) {
 				// A reserve on the brick just placed.

@@ -226,7 +226,22 @@ namespace app::desktop
 		bool _chronoRunning = false;
 
 		/// The sound effects, made by tools/make_sounds.py.
-		enum class Sound { Snap, Pop, Thud, Rumble, Fanfare };
+		enum class Sound {
+			Snap,
+			Pop,
+			Thud,
+			Rumble,
+			Fanfare,
+			Block,	   ///< Site mode: blockwork on mortar
+			Concrete,
+			Wood,
+			Glass,
+			Steel,
+			Tile,
+		};
+		/// The sound of the material an element is made of (site mode).
+		static Sound materialSound(const brick::Brick &b);
+		Sound _siteSound = Sound::Block;
 		void play(Sound sound, float pitch = 1.0f);
 		std::vector<std::unique_ptr<utility::sound::AudioSource>> _sounds;
 		std::size_t _lastBroken = 0;	///< To thud when a connection breaks
@@ -264,6 +279,7 @@ namespace app::desktop
 		bool _boardPlaced = false;
 		std::size_t _baseObject = 0;
 		std::size_t _terrainObject = 0;	 ///< Site mode ground
+		std::size_t _floorPlan = 0;	 ///< Site mode: plan drawn on the plinth
 
 		std::vector<Placed> _placed;
 
