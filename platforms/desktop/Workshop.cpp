@@ -361,6 +361,8 @@ namespace app::desktop
 				tone = 0xf3f2ee;	// walls
 			} else if (rgb == 0x9e9e9e) {
 				tone = 0xd9dadc;	// concrete slabs and footings
+			} else if (rgb == 0x5d4037 || rgb == 0x455a64) {
+				tone = 0x7d838b;	// roof
 			} else if (rgb == 0x607d8b) {
 				tone = 0xe4e7ea;	// cladding
 			}
