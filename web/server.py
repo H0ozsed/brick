@@ -174,8 +174,12 @@ def validate(data):
         color = b.get("color")
         if not isinstance(color, str) or not COLOR_RE.match(color):
             raise Invalid(where + 'color doit etre au format "#rrggbb"')
-        clean.append({"part": b["part"], "x": b["x"], "y": b["y"], "z": b["z"],
-                      "rot": b["rot"], "color": color.lower()})
+        brick = {"part": b["part"], "x": b["x"], "y": b["y"], "z": b["z"],
+                 "rot": b["rot"], "color": color.lower()}
+        # A badly fitted brick: the application lets it fall.
+        if b.get("loose") is True:
+            brick["loose"] = True
+        clean.append(brick)
 
     created = data.get("created")
     if not isinstance(created, str) or not created or len(created) > 40:

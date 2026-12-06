@@ -75,6 +75,9 @@ namespace app::desktop
 		/// Tallest construction accepted, in plates.
 		constexpr int MaxHeight = 90;
 
+		/// Most bricks a loaded build may hold.
+		constexpr std::size_t MaxBricks = 2000;
+
 		using utility::graphic::Color32Bit;
 		using utility::graphic::VertexF;
 
@@ -363,7 +366,7 @@ namespace app::desktop
 									- right * (distance * 0.32f)
 									- glm::vec3(0, distance * 0.08f, 0));
 		_board = glm::rotate(_board, yaw, glm::vec3(0, 1, 0));
-		_board = glm::rotate(_board, glm::radians(58.0f), glm::vec3(1, 0, 0));
+		_board = glm::rotate(_board, glm::radians(66.0f), glm::vec3(1, 0, 0));
 		_board = glm::scale(_board, glm::vec3(scale));
 		_board = glm::translate(_board, glm::vec3(-half, 0, -half));
 		_boardPlaced = true;
@@ -716,6 +719,9 @@ namespace app::desktop
 			case Key::L:
 				_bridge.request = "load";
 				break;
+			case Key::M:
+				startDemo();
+				break;
 			default:
 				break;
 		}
@@ -738,7 +744,9 @@ namespace app::desktop
 		std::vector<brick::Brick> bricks;
 		std::istringstream in(lines);
 		std::string line;
-		while (std::getline(in, line)) {
+		// Shared builds come from the network: skip any brick that does not
+		// fit on the board, and stop at MaxBricks.
+		while (std::getline(in, line) && bricks.size() < MaxBricks) {
 			std::istringstream fields(line);
 			brick::Brick b;
 			std::string color;
@@ -747,7 +755,17 @@ namespace app::desktop
 				continue;
 			}
 			fields >> loose;
-			if (brick::findPart(b.part) == nullptr) {
+			if (brick::findPart(b.part) == nullptr || color.empty()
+				|| color.size() > 6
+				|| color.find_first_not_of("0123456789abcdefABCDEF")
+					!= std::string::npos
+				|| (b.rot != 0 && b.rot != 90 && b.rot != 180 && b.rot != 270)) {
+				continue;
+			}
+			const auto [width, depth] = brick::footprint(b);
+			if (b.x < 0 || b.z < 0 || b.x + width > brick::BaseSize
+				|| b.z + depth > brick::BaseSize || b.y < 0
+				|| b.y + brick::heightOf(b) > MaxHeight) {
 				continue;
 			}
 			b.color	 = static_cast<std::uint32_t>(std::stoul(color, nullptr, 16));
@@ -789,12 +807,107 @@ namespace app::desktop
 		}
 	}
 
+	void Workshop::startDemo(void)
+	{
+		clear();
+		_demo	  = true;
+		_demoTime = 0.0f;
+		_demoNext = 0;
+		_message  = "Demo : on construit, on pousse, puis seisme";
+		_messageTime = 4.0f;
+	}
+
+	void Workshop::runDemo(float deltaSeconds)
+	{
+		// A solid staggered wall, a thin one-stud tower and a badly fitted
+		// brick on top of it, placed one by one.
+		static const std::vector<brick::Brick> scene = [] {
+			std::vector<brick::Brick> bricks;
+			for (int layer = 0; layer < 5; ++layer) {
+				const int shift = layer % 2 == 0 ? 0 : 2;
+				for (int i = 0; i < 3; ++i) {
+					brick::Brick b;
+					b.part	= "2x4";
+					b.rot	= 90;
+					b.x		= 3 + shift + i * 4;
+					b.y		= layer * 3;
+					b.z		= 14;
+					b.color = layer % 2 == 0 ? 0xc91a09 : 0xf2cd37;
+					bricks.push_back(b);
+				}
+			}
+			for (int layer = 0; layer < 8; ++layer) {
+				brick::Brick b;
+				b.part	= "1x1";
+				b.x		= 9;
+				b.y		= layer * 3;
+				b.z		= 6;
+				b.color = layer % 2 == 0 ? 0x0055bf : 0xf4f4f4;
+				bricks.push_back(b);
+			}
+			brick::Brick loose;
+			loose.part	 = "2x2";
+			loose.x		 = 16;
+			loose.y		 = 0;
+			loose.z		 = 5;
+			loose.color	 = 0x237841;
+			bricks.push_back(loose);
+			loose.part	 = "2x4";
+			loose.y		 = 3;
+			loose.color	 = 0xf2cd37;
+			loose.loose	 = true;
+			loose.offset = glm::vec3(0.5f, 0.0f, 0.35f);
+			bricks.push_back(loose);
+			return bricks;
+		}();
+
+		_demoTime += deltaSeconds;
+		const float placeEvery = 0.12f;
+		while (_demoNext < scene.size()
+			   && _demoTime >= placeEvery * static_cast<float>(_demoNext + 1)) {
+			Placed placed { scene[_demoNext], 0 };
+			placed.object = addObject(placed.brick, false);
+			_placed.push_back(placed);
+			++_demoNext;
+		}
+		const float built = placeEvery * static_cast<float>(scene.size());
+		if (_demoTime >= built + 1.0f && !_physics.running()) {
+			setPhysics(true);
+			_message = "Physique : la brique mal emboitee tombe";
+		}
+		if (_demoTime >= built + 3.0f && _demoNext == scene.size()) {
+			// Push the top of the thin tower.
+			_physics.push(15 + 7, glm::vec3(1, 0, 0), 6.0f);
+			_message	 = "On pousse le haut de la tour";
+			_messageTime = 2.5f;
+			++_demoNext;
+		}
+		if (_demoTime >= built + 5.5f && !_physics.quake()) {
+			_physics.setQuake(true);
+			_message	 = "Seisme ! Le mur bien emboite tient";
+			_messageTime = 4.0f;
+		}
+		if (_demoTime >= built + 10.0f) {
+			_physics.setQuake(false);
+			_demo		 = false;
+			_message	 = "Fin de la demo : G pour revenir a la construction";
+			_messageTime = 5.0f;
+		}
+	}
+
 	void Workshop::frame(float deltaSeconds)
 	{
 		if (!_boardPlaced) {
 			placeBoard();
+			if (const char *demo = std::getenv("BRICK_DEMO");
+				demo != nullptr && demo[0] == '1') {
+				startDemo();
+			}
 		}
 		syncBridge();
+		if (_demo) {
+			runDemo(deltaSeconds);
+		}
 
 		// In rebuild mode the next brick is picked for the player.
 		if (!_guide.empty() && _guideStep < _guide.size()) {
@@ -860,7 +973,7 @@ namespace app::desktop
 				+ "/" + std::to_string(_guide.size());
 		}
 		if (_messageTime > 0.0f && !_message.empty()) {
-			line += "\n" + _message;
+			line += "  >  " + _message;
 		}
 		return line;
 	}

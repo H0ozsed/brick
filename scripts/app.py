@@ -82,12 +82,20 @@ def build_to_lines(document):
     return "\n".join(lines) + "\n"
 
 
+MAX_BYTES = 2 * 1024 * 1024  # same limit as the site
+
+
 def _fetch(source):
-    """Read a build from a URL or a file path."""
+    """Read a build from a URL or a file path, at most MAX_BYTES."""
     if source.startswith(("http://", "https://")):
         with urllib.request.urlopen(source, timeout=10) as response:
-            return json.loads(response.read().decode("utf-8"))
-    return json.loads(Path(source).expanduser().read_text(encoding="utf-8"))
+            data = response.read(MAX_BYTES + 1)
+    else:
+        with open(Path(source).expanduser(), "rb") as handle:
+            data = handle.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError("fichier trop gros")
+    return json.loads(data.decode("utf-8"))
 
 
 def _publish(document):

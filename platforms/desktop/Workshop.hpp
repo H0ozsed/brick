@@ -105,6 +105,10 @@ namespace app::desktop
 		void setPhysics(bool enabled);
 		void pushUnderCursor(void);
 
+		/// M or BRICK_DEMO=1: build a scene, push it, then shake it.
+		void startDemo(void);
+		void runDemo(float deltaSeconds);
+
 		void loadBuild(const std::string &lines, bool guided);
 		std::string serialize(void) const;
 		void syncBridge(void);
@@ -134,6 +138,10 @@ namespace app::desktop
 		/// Rebuild mode: the bricks to place, in order.
 		std::vector<brick::Brick> _guide;
 		std::size_t _guideStep = 0;
+
+		bool _demo			  = false;	  ///< The demo is running
+		float _demoTime		  = 0.0f;
+		std::size_t _demoNext = 0;		///< Next demo step
 
 		std::string _message;			///< Last action, shown in status()
 		float _messageTime = 0.0f;
