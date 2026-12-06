@@ -122,6 +122,15 @@ namespace app::desktop
 		float _scriptTime		= 0.0f;
 		std::size_t _scriptNext = 0;
 
+		/// Zoom of the board, 1 by default; - and = change it, loading a
+		/// tall build fits it with fitToBuild().
+		void setZoom(float zoom);
+		void fitToBuild(void);
+		glm::vec3 _boardOrigin { 0.0f };
+		float _boardYaw	  = 0.0f;
+		float _boardScale = 1.0f;
+		float _zoom		  = 1.0f;
+
 		/// O, or 12 s without input: the board turns like a turntable.
 		void setBoardAngle(float angle);
 		glm::mat4 _boardBase { 1.0f };	  ///< _board before the turn

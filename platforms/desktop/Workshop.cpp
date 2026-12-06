@@ -468,15 +468,12 @@ namespace app::desktop
 		// guillaume's panel sits on the right: keep the board on the left.
 		const glm::vec3 right = glm::cross(ahead, glm::vec3(0, 1, 0));
 
-		_board = glm::translate(glm::mat4(1.0f),
-								eye + ahead * distance
-									- right * (distance * 0.32f)
-									- glm::vec3(0, distance * 0.08f, 0));
-		_board = glm::rotate(_board, yaw, glm::vec3(0, 1, 0));
-		_board = glm::rotate(_board, glm::radians(66.0f), glm::vec3(1, 0, 0));
-		_board = glm::scale(_board, glm::vec3(scale));
-		_board = glm::translate(_board, glm::vec3(-half, 0, -half));
-		_boardBase	 = _board;
+		_boardOrigin = eye + ahead * distance - right * (distance * 0.32f)
+			- glm::vec3(0, distance * 0.08f, 0);
+		_boardYaw	 = yaw;
+		_boardScale	 = scale;
+		(void)half;
+		setZoom(1.0f);
 		_boardPlaced = true;
 
 		std::cout << "[brick] board at distance " << distance << ", scale "
@@ -531,6 +528,36 @@ namespace app::desktop
 			press(static_cast<std::int32_t>(
 				std::toupper(static_cast<unsigned char>(letter))));
 		}
+	}
+
+	void Workshop::setZoom(float zoom)
+	{
+		_zoom			 = std::clamp(zoom, 0.25f, 1.6f);
+		const float half = static_cast<float>(brick::BaseSize) * 0.5f;
+		// Zoomed out for a tall build: look at it more from the side, so it
+		// rises in front of the camera instead of towards it.
+		const float tilt = 66.0f - 26.0f * std::clamp(1.0f - _zoom, 0.0f, 1.0f);
+		_boardBase		 = glm::translate(glm::mat4(1.0f), _boardOrigin);
+		_boardBase = glm::rotate(_boardBase, _boardYaw, glm::vec3(0, 1, 0));
+		_boardBase = glm::rotate(_boardBase, glm::radians(tilt), glm::vec3(1, 0, 0));
+		_boardBase = glm::scale(_boardBase, glm::vec3(_boardScale * _zoom));
+		_boardBase = glm::translate(_boardBase, glm::vec3(-half, 0, -half));
+		setBoardAngle(_spin);
+	}
+
+	void Workshop::fitToBuild(void)
+	{
+		int top = 0;
+		for (const Placed &placed: _placed) {
+			top = std::max(top, placed.brick.y + brick::heightOf(placed.brick));
+		}
+		for (const auto *list: { &_guide, &_queue }) {
+			for (const brick::Brick &b: *list) {
+				top = std::max(top, b.y + brick::heightOf(b));
+			}
+		}
+		const float height = static_cast<float>(top) * brick::PlateHeight;
+		setZoom(std::min(1.0f, 22.0f / (height * 2.2f + 8.0f)) + 0.02f);
 	}
 
 	void Workshop::setBoardAngle(float angle)
@@ -708,6 +735,7 @@ namespace app::desktop
 		_queueTime = 0.0f;
 		_message   = "Inspiration : " + std::to_string(bricks.size()) + " briques";
 		_messageTime = 3.0f;
+		fitToBuild();
 	}
 
 	std::size_t Workshop::addObject(const brick::Brick &brick, bool ghost)
@@ -1202,6 +1230,12 @@ namespace app::desktop
 			case Key::L:
 				_bridge.request = "load";
 				break;
+			case Key::Minus:
+				setZoom(_zoom / 1.2f);
+				break;
+			case Key::Equals:
+				setZoom(_zoom * 1.2f);
+				break;
 			case Key::B:
 				_bridge.request = "browse";
 				break;
@@ -1304,6 +1338,7 @@ namespace app::desktop
 				+ " briques";
 		}
 		_messageTime = 4.0f;
+		fitToBuild();
 	}
 
 	void Workshop::syncBridge(void)
