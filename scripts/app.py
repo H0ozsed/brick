@@ -197,14 +197,25 @@ def _take_request(bridge):
             return (f"Score de {seconds} s envoye : {rank}e du classement", None, False)
 
         _in_background(post_score)
-    elif request in ("rebuild", "open"):
+    elif request in ("rebuild", "open", "chantier"):
         guided = request == "rebuild"
         if guided:
             _last_rebuild = argument
+        # A site plan reaches the workshop with "#chantier" on its first line.
+        prefix = "#chantier\n" if request == "chantier" else ""
         bridge.message = "Telechargement de la construction..."
         _in_background(
-            lambda: ("Construction recue", build_to_lines(_fetch(argument)), guided)
+            lambda: ("Plan recu" if prefix else "Construction recue",
+                     prefix + build_to_lines(_fetch(argument)), guided)
         )
+    elif request == "report":
+        # Site mode: the workshop wrote the report, the script files it.
+        folder = Path.home() / "Brick" / "rapports"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"chantier-{time.strftime('%Y%m%d-%H%M%S')}.md"
+        path.write_text(argument, encoding="utf-8")
+        bridge.message = f"Rapport de chantier : {path}"
+        _open_page(path.as_uri())
 
 
 def configure(settings):

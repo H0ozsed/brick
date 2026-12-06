@@ -1080,6 +1080,122 @@ namespace app::desktop
 		_placed.clear();
 		_guide.clear();
 		_guideStep = 0;
+		for (const std::size_t object: _planObjects) {
+			removeObject(object);
+		}
+		_planObjects.clear();
+		_plan.clear();
+		_planBuilt.clear();
+		_site		 = false;
+		_defects	 = 0;
+		_quakeBroken = 0;
+	}
+
+	void Workshop::startSite(const std::vector<brick::Brick> &plan)
+	{
+		clear();
+		_site	   = true;
+		_showPlan  = true;
+		_plan	   = plan;
+		_planBuilt = std::vector<bool>(plan.size(), false);
+		for (const brick::Brick &b: plan) {
+			brick::Brick blueprint = b;
+			blueprint.color		   = 0x7fb2ff;
+			_planObjects.push_back(addObject(blueprint, true));
+		}
+		_message	 = "Chantier : " + std::to_string(plan.size())
+			+ " briques au plan, construis en suivant le bleu";
+		_messageTime = 5.0f;
+		fitToBuild();
+	}
+
+	void Workshop::evaluateSite(void)
+	{
+		std::fill(_planBuilt.begin(), _planBuilt.end(), false);
+		_defects = 0;
+		for (Placed &placed: _placed) {
+			bool inPlan = false;
+			for (std::size_t i = 0; i < _plan.size(); ++i) {
+				if (!_planBuilt[i] && samePlace(placed.brick, _plan[i])
+					&& placed.brick.loose == _plan[i].loose) {
+					_planBuilt[i] = true;
+					inPlan		  = true;
+					break;
+				}
+			}
+			if (!inPlan) {
+				++_defects;
+			}
+			if (inPlan == placed.defect) {
+				// Defects are drawn tinted red, the others in their colour.
+				placed.defect		 = !inPlan;
+				brick::Brick drawn	 = placed.brick;
+				if (placed.defect) {
+					drawn.color = mix(drawn.color, 0xff1a1a, 0.65f);
+				}
+				removeObject(placed.object);
+				placed.object = addObject(drawn, false);
+			}
+		}
+		const glm::mat4 hidden = glm::scale(glm::mat4(1.0f), glm::vec3(0.0f));
+		for (std::size_t i = 0; i < _plan.size(); ++i) {
+			const bool show = _showPlan && !_planBuilt[i] && !_physics.running();
+			_engine.setObjectTransform(
+				_planObjects[i],
+				show ? _board * brick::restTransform(_plan[i]) : hidden);
+		}
+	}
+
+	std::string Workshop::siteReport(void) const
+	{
+		const std::size_t built =
+			static_cast<std::size_t>(std::count(_planBuilt.begin(),
+												_planBuilt.end(), true));
+		const int percent = _plan.empty()
+			? 0
+			: static_cast<int>(100 * built / _plan.size());
+		std::ostringstream out;
+		out << "# Rapport de chantier\n\n"
+			<< "- Avancement : " << percent << " % (" << built << " / "
+			<< _plan.size() << " briques du plan)\n"
+			<< "- Malfacons : " << _defects
+			<< " brique(s) posee(s) hors plan ou de la mauvaise couleur\n"
+			<< "- Test de solidite (seisme) : "
+			<< (_quakeBroken == 0 && !_physics.running()
+					? std::string("pas encore fait (touche T)")
+					: std::to_string(_quakeBroken) + " liaison(s) cassee(s)")
+			<< "\n\n## Malfacons\n\n";
+		bool any = false;
+		for (const Placed &placed: _placed) {
+			if (placed.defect) {
+				any = true;
+				out << "- " << placed.brick.part << " en (" << placed.brick.x
+					<< ", " << placed.brick.z << "), hauteur " << placed.brick.y
+					<< " plaques" << (placed.brick.loose ? ", mal emboitee" : "")
+					<< "\n";
+			}
+		}
+		if (!any) {
+			out << "Aucune.\n";
+		}
+		out << "\n## Reste a construire\n\n";
+		std::size_t missing = 0;
+		for (std::size_t i = 0; i < _plan.size(); ++i) {
+			if (!_planBuilt[i]) {
+				if (++missing <= 30) {
+					out << "- " << _plan[i].part << " en (" << _plan[i].x << ", "
+						<< _plan[i].z << "), hauteur " << _plan[i].y
+						<< " plaques\n";
+				}
+			}
+		}
+		if (missing > 30) {
+			out << "- et " << missing - 30 << " autres\n";
+		}
+		if (missing == 0) {
+			out << "Rien, le chantier est termine.\n";
+		}
+		return out.str();
 	}
 
 	void Workshop::setPhysics(bool enabled)
@@ -1230,6 +1346,15 @@ namespace app::desktop
 			case Key::L:
 				_bridge.request = "load";
 				break;
+			case Key::H:
+				_showPlan = !_showPlan;
+				break;
+			case Key::F3:
+				if (_site) {
+					_bridge.request	 = "report";
+					_bridge.argument = siteReport();
+				}
+				break;
 			case Key::Minus:
 				setZoom(_zoom / 1.2f);
 				break;
@@ -1319,6 +1444,11 @@ namespace app::desktop
 			b.loose	 = loose != 0;
 			b.offset = b.loose ? glm::vec3(0.5f, 0.0f, 0.35f) : glm::vec3(0.0f);
 			bricks.push_back(b);
+		}
+		// "#chantier" on the first line: the build is a plan for site mode.
+		if (lines.rfind("#chantier", 0) == 0) {
+			startSite(bricks);
+			return;
 		}
 		clear();
 		_chronoRunning = false;
@@ -1543,6 +1673,12 @@ namespace app::desktop
 		}
 		_thudCooldown = std::max(0.0f, _thudCooldown - deltaSeconds);
 		updateGhost();
+		if (_site) {
+			if (_physics.running()) {
+				_quakeBroken = std::max(_quakeBroken, _physics.brokenCount());
+			}
+			evaluateSite();
+		}
 
 		// The next brick of a rebuild blinks where it goes.
 		_blinkTime += deltaSeconds;
@@ -1591,6 +1727,13 @@ namespace app::desktop
 				line += " | " + std::to_string(_physics.brokenCount())
 					+ " liaisons cassees";
 			}
+		}
+		if (_site) {
+			const auto built = static_cast<std::size_t>(
+				std::count(_planBuilt.begin(), _planBuilt.end(), true));
+			line += " | CHANTIER "
+				+ std::to_string(_plan.empty() ? 0 : 100 * built / _plan.size())
+				+ " % | " + std::to_string(_defects) + " malfacon(s)";
 		}
 		if (_mirror) {
 			line += " | SYMETRIE";

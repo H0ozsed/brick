@@ -45,6 +45,7 @@
  *   (see reportEngine()).
  */
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -458,12 +459,18 @@ int main(int argc, char **argv)
 	int exitCode = EXIT_FAILURE;
 
 	// `--rebuild <url or file>` rebuilds a shared build step by step,
-	// `--open <url or file>` shows it.
+	// `--open <url or file>` shows it, `--chantier <url or file>` uses it
+	// as the plan of a building site.
 	for (int index = 1; index + 1 < argc; ++index) {
-		const bool rebuild = std::strcmp(argv[index], "--rebuild") == 0;
-		if (rebuild || std::strcmp(argv[index], "--open") == 0) {
-			context.scripting.brick.request	 = rebuild ? "rebuild" : "open";
-			context.scripting.brick.argument = argv[index + 1];
+		for (const char *mode: { "rebuild", "open", "chantier" }) {
+			if (std::strcmp(argv[index] + std::min<std::size_t>(
+										  2, std::strlen(argv[index])),
+							mode)
+					== 0
+				&& std::strncmp(argv[index], "--", 2) == 0) {
+				context.scripting.brick.request	 = mode;
+				context.scripting.brick.argument = argv[index + 1];
+			}
 		}
 	}
 

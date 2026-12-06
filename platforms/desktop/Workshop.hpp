@@ -93,6 +93,7 @@ namespace app::desktop
 			brick::Brick brick;
 			std::size_t object = 0;
 			float age		   = 10.0f;	   ///< Seconds since placed
+			bool defect		   = false;	   ///< Site mode: not in the plan
 		};
 
 		/// A bit of dust or confetti, in board space.
@@ -121,6 +122,19 @@ namespace app::desktop
 		void playScriptedKeys(float deltaSeconds);
 		float _scriptTime		= 0.0f;
 		std::size_t _scriptNext = 0;
+
+		/// Site mode (BTP): an architect's plan shown in blue, every brick
+		/// checked against it, progress and defects, and a site report.
+		void startSite(const std::vector<brick::Brick> &plan);
+		void evaluateSite(void);
+		std::string siteReport(void) const;
+		bool _site = false;
+		bool _showPlan = true;
+		std::vector<brick::Brick> _plan;
+		std::vector<std::size_t> _planObjects;	  ///< One ghost per plan brick
+		std::vector<bool> _planBuilt;
+		std::size_t _defects = 0;
+		std::size_t _quakeBroken = 0;	 ///< Connections broken by the test
 
 		/// Zoom of the board, 1 by default; - and = change it, loading a
 		/// tall build fits it with fitToBuild().

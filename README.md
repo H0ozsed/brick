@@ -18,6 +18,24 @@ Brick n'est affilié à aucune marque de jouets. Les pièces sont génériques e
 - **Refaire la construction d'un autre** : `--rebuild <adresse>` charge une construction partagée. La brique suivante clignote en blanc à sa place. La bonne pièce et la bonne couleur sont choisies pour toi, il reste à la poser au bon endroit.
 - **De la vie** : briques en plastique brillant éclairées par un shader maison ([glsl/](glsl/)), ciel de coucher de soleil, table en bois, briques qui tombent en place avec un petit écrasement et un nuage de poussière, confettis quand on termine une construction, et des bruitages synthétisés par [tools/make_sounds.py](tools/make_sounds.py) (clic d'emboîtement, pop, choc, grondement du séisme, fanfare).
 - **Démo automatique** : la touche M (ou `BRICK_DEMO=1`) construit un mur, une tour fine et une brique mal emboîtée, lance la physique, pousse la tour puis déclenche un séisme. Pratique pour une présentation.
+- **Monuments** : [tools/landmarks.py](tools/landmarks.py) calcule en briques la Tour Eiffel, la pyramide de Gizeh, le Colisée (monuments du domaine public), un château fort et une fusée originale, dans [web/examples/](web/examples/). Une construction haute est recadrée automatiquement.
+
+## Deuxième usage : le suivi de chantier (BTP)
+
+La même appli répond à la piste BTP du hackathon : **prévenir les mauvaises constructions et suivre l'avancement d'un chantier** (maçon, conducteur de travaux, architecte).
+
+```sh
+./build/bin/brick --chantier http://127.0.0.1:8787/api/builds/<id>
+./build/bin/brick --chantier web/examples/chateau.brick.json
+```
+
+- Le **plan de l'architecte** (n'importe quelle construction) s'affiche en bleu transparent sur la plaque. H le cache ou le montre.
+- On construit librement. Chaque brique est comparée au plan : une brique conforme efface sa place bleue, une brique **hors plan, de la mauvaise couleur ou mal emboîtée devient rouge** et compte comme une malfaçon.
+- La ligne d'état donne **l'avancement en %** et le nombre de malfaçons, en direct.
+- T lance le **test de solidité** : un séisme qui montre quelles liaisons cèdent.
+- F3 écrit le **rapport de chantier** en Markdown dans `~/Brick/rapports/` et l'ouvre : avancement, liste des malfaçons avec leur position, résultat du test de solidité, briques qui restent à poser.
+
+Dans un casque, le plan apparaîtrait à taille réelle sur le terrain, et chaque ouvrier verrait l'élément suivant à poser.
 
 ## Commandes (clavier et souris)
 
@@ -46,6 +64,9 @@ Brick n'est affilié à aucune marque de jouets. Les pièces sont génériques e
 | K | explosion |
 | J | jour ou nuit |
 | O | plateau tournant |
+| - et = | dézoomer, zoomer |
+| H | chantier : montrer ou cacher le plan |
+| F3 | chantier : rapport |
 | Clic droit + glisser, W A S D Q E | caméra (celle d'evan) |
 
 ## Lancer

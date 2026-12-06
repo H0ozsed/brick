@@ -146,6 +146,9 @@ namespace app::scenes
 		auto files = textBuilder.makeText(
 			_page, "F1 sauver  F2 publier  B explorer  L charger  N vider",
 			theme::TypeRole::BodySmall, help);
+		auto site = textBuilder.makeText(
+			_page, "Chantier : H plan  F3 rapport   Zoom : - =",
+			theme::TypeRole::BodySmall, help);
 		auto camera = textBuilder.makeText(
 			_page, "Camera : clic droit + W A S D Q E",
 			theme::TypeRole::BodySmall, help);
@@ -157,7 +160,7 @@ namespace app::scenes
 			guillaume::getActiveColor(SchemeColorRole::Primary));
 
 		_page->setEntities({ title, build, parts, tools, physics, show, files,
-							 camera, _status, _message });
+							 site, camera, _status, _message });
 
 		// Let the host loop update the status line while this scene is shown.
 		// The workshop puts its last event after "  >  ": show it below.
