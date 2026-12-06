@@ -78,6 +78,44 @@ curl -X POST http://localhost:8787/api/builds -H 'Content-Type: application/json
        "bricks":[{"part":"2x4","x":0,"y":0,"z":0,"rot":0,"color":"#c91a09"}]}'
 ```
 
+## Suivi de chantier (BTP)
+
+En mode chantier, l'appli suit la construction d'un plan et envoie à la fin un rapport `brick-site/1`. Le site le présente comme un logiciel de suivi de chantier.
+
+| URL | Contenu |
+|-----|---------|
+| `/chantiers` | Indicateurs globaux (nombre de chantiers, avancement moyen, malfaçons ouvertes, réserves) puis une carte par chantier : anneau d'avancement, briques posées, puces malfaçons, réserves, porte-à-faux, résultat du test sismique, durée (mm:ss) |
+| `/chantier/<id>` | Indicateurs du chantier, planning des phases en barres, maquette 3D (plan à réaliser en bleu translucide, briques posées dans leur couleur, malfaçons en rouge, porte-à-faux en orange) avec les vues « Plan », « Réalisé », « Défauts seulement » et un curseur de coupe qui masque les briques au-dessus d'un niveau, tableaux des malfaçons et des réserves, journal de chantier, boutons « Télécharger le rapport (JSON) » et « Imprimer » (feuille de style A4, la vue 3D y est remplacée par une image fixe) |
+
+L'Explorer a un lien « Chantiers » dans son en-tête. Les rapports sont rangés dans `web/data/sites/<id>.json`. Si ce dossier est vide au démarrage, le serveur ajoute un exemple, « Maison individuelle » (56 briques, environ 57 % réalisé, 2 malfaçons, 1 réserve, 1 porte-à-faux, test sismique fait).
+
+| Méthode | Route | Réponse |
+|---------|-------|---------|
+| GET | `/api/sites` | `{"sites":[{"id","name","author","created","progress","built","total","defects","reserves","unsupported","quake","elapsed_seconds","phase_count"}]}`, les plus récents d'abord, sans `plan`, `placed` ni les listes |
+| GET | `/api/sites/<id>` | Le rapport complet avec son `id`. 404 s'il n'existe pas |
+| POST | `/api/sites` | Corps : un rapport `brick-site/1`. 201 `{"id":"<8 hex>","url":"/chantier/<id>"}`, 400 `{"error":"..."}` s'il est invalide, 413 au-delà de 4 Mo |
+
+Règles de validation du POST d'un rapport (toute erreur donne un 400 qui nomme le champ) :
+
+- `format` doit valoir `"brick-site/1"` ;
+- `name` : chaîne de 60 caractères au plus (« Sans titre » si vide), `author` : 40 au plus (« Anonyme » si vide), `created` : chaîne de 40 caractères au plus (l'heure actuelle si absente) ;
+- `progress` : entier de 0 à 100 ; `built`, `total`, `defects`, `reserves`, `unsupported` : entiers positifs, avec `built` ≤ `total` ;
+- `quake` : objet `{"done": booléen, "broken": entier positif}` ;
+- `elapsed_seconds` : nombre (pas une chaîne ni un booléen) entre 0 et 3 600 000 ;
+- `phases` : au plus 20 objets `{"name" (40 caractères max), "built", "total"}` avec `built` ≤ `total` ;
+- `defect_list` : au plus 200 objets `{"part", "x", "y", "z", "reason" (80 caractères max)}` ;
+- `reserve_list` : au plus 200 objets `{"id", "x", "y", "z", "note" (200 caractères max)}` ;
+- `events` : au plus 300 objets `{"t" (secondes, nombre positif), "text" (200 caractères max)}` ;
+- `plan` : liste de 1 à 5000 briques au format `brick-build/1`, avec un `status` facultatif `"built"` ou `"missing"` ;
+- `placed` : liste de 0 à 5000 briques au format `brick-build/1`, avec un `status` `"ok"`, `"defect"` ou `"unsupported"` (`"ok"` si absent).
+
+Les booléens ne passent jamais pour des entiers. Les clés inconnues sont ignorées et ne sont pas enregistrées.
+
+```sh
+curl http://localhost:8787/api/sites
+curl -X POST http://localhost:8787/api/sites -H 'Content-Type: application/json' --data-binary @rapport.json
+```
+
 ## Géométrie
 
 `x` et `z` se comptent en tenons (pas de 8 mm), `y` en hauteurs de plaque (3,2 mm). Une brique occupe les cases `[x, x+w) × [z, z+d)`, avec `(w, d) = (W, D)` pour une rotation de 0 ou 180 et `(D, W)` pour 90 ou 270. La rotation tourne la pièce autour de l'axe vertical +y, autour du centre de son emprise, comme dans l'appli. L'ordre du tableau `bricks` est l'ordre de montage.

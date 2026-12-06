@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Ethaniel -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rapport de chantier · Brick Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body data-page="chantier" class="site">
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Brick Explorer</a>
+    <a class="back" href="/chantiers">← Tous les chantiers</a>
+  </header>
+
+  <main class="wrap">
+    <section class="site-head">
+      <div>
+        <p class="site-eyebrow">Rapport de chantier</p>
+        <h1 id="title">…</h1>
+        <p id="meta" class="site-sub"></p>
+      </div>
+      <div class="site-actions">
+        <button id="btn-json" class="btn" type="button">Télécharger le rapport (JSON)</button>
+        <button id="btn-print" class="btn site-primary" type="button">Imprimer</button>
+      </div>
+    </section>
+
+    <p id="status" class="status" hidden></p>
+
+    <section id="kpis" class="kpis" aria-label="Indicateurs"></section>
+
+    <div class="site-cols">
+      <section class="panel viewer-panel" aria-labelledby="v-title">
+        <div class="panel-head">
+          <h2 id="v-title">Maquette 3D</h2>
+          <div class="seg" role="group" aria-label="Affichage">
+            <button type="button" data-mode="plan" aria-pressed="false">Plan</button>
+            <button type="button" data-mode="realise" aria-pressed="true">Réalisé</button>
+            <button type="button" data-mode="defauts" aria-pressed="false">Défauts seulement</button>
+          </div>
+        </div>
+        <div id="viewer" class="viewer site-viewer">
+          <p id="viewer-msg" class="viewer-msg">Chargement de la maquette…</p>
+        </div>
+        <img id="viewer-print" class="viewer-print" alt="Maquette 3D du chantier">
+        <div class="cut">
+          <label for="cut">Coupe</label>
+          <input id="cut" type="range" min="0" max="0" value="0">
+          <span id="cut-label" class="cut-label">–</span>
+        </div>
+        <ul class="legend" aria-label="Légende">
+          <li><i class="sw sw-plan"></i>Plan à réaliser</li>
+          <li><i class="sw sw-ok"></i>Conforme (couleur réelle)</li>
+          <li><i class="sw sw-defect"></i>Malfaçon</li>
+          <li><i class="sw sw-unsup"></i>Porte-à-faux</li>
+        </ul>
+      </section>
+
+      <section class="panel" aria-labelledby="p-title">
+        <div class="panel-head"><h2 id="p-title">Planning des phases</h2></div>
+        <div id="phases" class="phases"></div>
+      </section>
+    </div>
+
+    <div class="site-cols">
+      <section class="panel" aria-labelledby="d-title">
+        <div class="panel-head"><h2 id="d-title">Malfaçons</h2><span id="d-count" class="chip-s"></span></div>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>#</th><th>Pièce</th><th>Position (x, y, z)</th><th>Motif</th></tr></thead>
+            <tbody id="defects"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="r-title">
+        <div class="panel-head"><h2 id="r-title">Réserves</h2><span id="r-count" class="chip-s"></span></div>
+        <div class="table-wrap">
+          <table class="tbl">
+            <thead><tr><th>N°</th><th>Position (x, y, z)</th><th>Observation</th></tr></thead>
+            <tbody id="reserves"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="e-title">
+      <div class="panel-head"><h2 id="e-title">Journal de chantier</h2></div>
+      <ol id="events" class="timeline"></ol>
+    </section>
+  </main>
+
+  <footer class="foot">Brick Explorer · Suivi de chantier · MIT</footer>
+  <script type="module" src="/static/chantiers.js"></script>
+</body>
+</html>

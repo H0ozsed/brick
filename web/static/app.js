@@ -781,3 +781,6 @@ async function createViewer(container, bricks, onAutoRotate) {
 const page = document.body.dataset.page;
 if (page === "explorer") initExplorer();
 else if (page === "build") initBuild();
+
+// Briques et vue 3D reutilisees par les pages Suivi de chantier (chantiers.js).
+export { loadThree, buildMeshes, addLights, dims, PARTS, PART_NAMES, PLATE, el, formatDate };

@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Ethaniel -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Suivi de chantier · Brick Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body data-page="chantiers" class="site">
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>Brick Explorer</a>
+    <a class="back" href="/">← Explorer</a>
+  </header>
+
+  <main class="wrap">
+    <section class="site-head">
+      <div>
+        <p class="site-eyebrow">BTP · Suivi de chantier</p>
+        <h1>Suivi de chantier</h1>
+        <p class="site-sub">Rapports envoyés par l'appli en mode chantier : avancement du plan, malfaçons, réserves et tenue au test sismique.</p>
+      </div>
+    </section>
+
+    <section id="kpis" class="kpis" aria-label="Indicateurs globaux"></section>
+
+    <p id="status" class="status">Chargement…</p>
+    <div id="sites" class="site-grid"></div>
+  </main>
+
+  <footer class="foot">Brick Explorer · Suivi de chantier · MIT</footer>
+  <script type="module" src="/static/chantiers.js"></script>
+</body>
+</html>

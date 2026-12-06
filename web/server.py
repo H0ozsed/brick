@@ -225,6 +225,28 @@ def _is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
 
+def clean_brick(b, where):
+    """Valide une brique brick-build/1 et retourne sa forme normalisee."""
+    if not isinstance(b, dict):
+        raise Invalid(where + "objet attendu")
+    if b.get("part") not in PARTS:
+        raise Invalid(where + "part inconnue (%s)" % ", ".join(sorted(PARTS)))
+    for k in ("x", "y", "z"):
+        if not _is_int(b.get(k)):
+            raise Invalid(where + "%s doit etre un entier" % k)
+    if not _is_int(b.get("rot")) or b["rot"] not in ROTS:
+        raise Invalid(where + "rot doit valoir 0, 90, 180 ou 270")
+    color = b.get("color")
+    if not isinstance(color, str) or not COLOR_RE.match(color):
+        raise Invalid(where + 'color doit etre au format "#rrggbb"')
+    brick = {"part": b["part"], "x": b["x"], "y": b["y"], "z": b["z"],
+             "rot": b["rot"], "color": color.lower()}
+    # A badly fitted brick: the application lets it fall.
+    if b.get("loose") is True:
+        brick["loose"] = True
+    return brick
+
+
 def validate(data):
     """Retourne une construction normalisee ou leve Invalid."""
     if not isinstance(data, dict):
@@ -254,27 +276,7 @@ def validate(data):
     if len(bricks) > MAX_BRICKS:
         raise Invalid("trop de briques (max %d)" % MAX_BRICKS)
 
-    clean = []
-    for i, b in enumerate(bricks):
-        where = "brique %d : " % (i + 1)
-        if not isinstance(b, dict):
-            raise Invalid(where + "objet attendu")
-        if b.get("part") not in PARTS:
-            raise Invalid(where + "part inconnue (%s)" % ", ".join(sorted(PARTS)))
-        for k in ("x", "y", "z"):
-            if not _is_int(b.get(k)):
-                raise Invalid(where + "%s doit etre un entier" % k)
-        if not _is_int(b.get("rot")) or b["rot"] not in ROTS:
-            raise Invalid(where + "rot doit valoir 0, 90, 180 ou 270")
-        color = b.get("color")
-        if not isinstance(color, str) or not COLOR_RE.match(color):
-            raise Invalid(where + 'color doit etre au format "#rrggbb"')
-        brick = {"part": b["part"], "x": b["x"], "y": b["y"], "z": b["z"],
-                 "rot": b["rot"], "color": color.lower()}
-        # A badly fitted brick: the application lets it fall.
-        if b.get("loose") is True:
-            brick["loose"] = True
-        clean.append(brick)
+    clean = [clean_brick(b, "brique %d : " % (i + 1)) for i, b in enumerate(bricks)]
 
     created = data.get("created")
     if not isinstance(created, str) or not created or len(created) > 40:
@@ -468,6 +470,357 @@ def seed():
 
 
 # --------------------------------------------------------------------------
+# Suivi de chantier (rapports "brick-site/1" envoyes par l'appli)
+# --------------------------------------------------------------------------
+
+SITE_FORMAT = "brick-site/1"
+MAX_SITE_BODY = 4 * 1024 * 1024
+MAX_COUNT = 1000000           # plafond des compteurs (briques, defauts...)
+MAX_ELAPSED = 3600000.0       # 1000 heures
+MAX_PHASES = 20
+MAX_PHASE_NAME = 40
+MAX_LIST = 200                # defect_list, reserve_list
+MAX_REASON = 80
+MAX_NOTE = 200
+MAX_EVENTS = 300
+MAX_EVENT_TEXT = 200
+PLAN_STATUS = {"built", "missing"}
+PLACED_STATUS = {"ok", "defect", "unsupported"}
+SITE_SUMMARY_KEYS = ("name", "author", "created", "progress", "built", "total",
+                     "defects", "reserves", "unsupported", "quake",
+                     "elapsed_seconds")
+
+
+def sites_dir():
+    return os.path.join(DATA_DIR, "sites")
+
+
+def site_path(site_id):
+    return os.path.join(sites_dir(), site_id + ".json")
+
+
+def _is_num(v):
+    return (isinstance(v, (int, float)) and not isinstance(v, bool)
+            and v == v and v not in (float("inf"), float("-inf")))
+
+
+def _req_str(data, key, maxlen, where="", default=None):
+    v = data.get(key)
+    if v is None and default is not None:
+        v = ""
+    if not isinstance(v, str):
+        raise Invalid(where + "%s doit etre une chaine" % key)
+    v = v.strip()
+    if not v:
+        if default is None:
+            raise Invalid(where + "%s ne doit pas etre vide" % key)
+        v = default
+    if len(v) > maxlen:
+        raise Invalid(where + "%s depasse %d caracteres" % (key, maxlen))
+    return v
+
+
+def _req_count(data, key, where="", hi=MAX_COUNT):
+    v = data.get(key)
+    if not _is_int(v) or v < 0 or v > hi:
+        raise Invalid(where + "%s doit etre un entier entre 0 et %d" % (key, hi))
+    return v
+
+
+def _req_list(data, key, maxlen, allow_empty=True):
+    v = data.get(key)
+    if not isinstance(v, list):
+        raise Invalid("%s doit etre une liste" % key)
+    if not allow_empty and not v:
+        raise Invalid("%s ne doit pas etre vide" % key)
+    if len(v) > maxlen:
+        raise Invalid("%s : trop d'elements (max %d)" % (key, maxlen))
+    return v
+
+
+def _req_obj(item, where):
+    if not isinstance(item, dict):
+        raise Invalid(where + "objet attendu")
+    return item
+
+
+def _xyz(item, where):
+    out = {}
+    for k in ("x", "y", "z"):
+        if not _is_int(item.get(k)):
+            raise Invalid(where + "%s doit etre un entier" % k)
+        out[k] = item[k]
+    return out
+
+
+def validate_site(data):
+    """Retourne un rapport de chantier normalise ou leve Invalid.
+    Les cles inconnues sont ignorees (elles ne sont pas enregistrees)."""
+    if not isinstance(data, dict):
+        raise Invalid("le corps doit etre un objet JSON")
+    if data.get("format") != SITE_FORMAT:
+        raise Invalid('format doit valoir "%s"' % SITE_FORMAT)
+
+    site = {"format": SITE_FORMAT}
+    site["name"] = _req_str(data, "name", MAX_NAME, default="Sans titre")
+    site["author"] = _req_str(data, "author", MAX_AUTHOR, default="Anonyme")
+    created = data.get("created")
+    if created is None:
+        created = now_iso()
+    if not isinstance(created, str) or not created.strip() or len(created) > 40:
+        raise Invalid("created doit etre une date ISO 8601 (40 caracteres max)")
+    site["created"] = created.strip()
+
+    site["progress"] = _req_count(data, "progress", hi=100)
+    for k in ("built", "total", "defects", "reserves", "unsupported"):
+        site[k] = _req_count(data, k)
+    if site["built"] > site["total"]:
+        raise Invalid("built ne peut pas depasser total")
+
+    quake = data.get("quake")
+    if not isinstance(quake, dict):
+        raise Invalid("quake doit etre un objet {done, broken}")
+    if not isinstance(quake.get("done"), bool):
+        raise Invalid("quake.done doit etre un booleen")
+    site["quake"] = {"done": quake["done"],
+                     "broken": _req_count(quake, "broken", "quake.")}
+
+    el = data.get("elapsed_seconds")
+    if not _is_num(el) or el < 0 or el > MAX_ELAPSED:
+        raise Invalid("elapsed_seconds doit etre un nombre entre 0 et %d" % MAX_ELAPSED)
+    site["elapsed_seconds"] = round(float(el), 2)
+
+    phases = []
+    for i, p in enumerate(_req_list(data, "phases", MAX_PHASES)):
+        where = "phase %d : " % (i + 1)
+        p = _req_obj(p, where)
+        ph = {"name": _req_str(p, "name", MAX_PHASE_NAME, where),
+              "built": _req_count(p, "built", where),
+              "total": _req_count(p, "total", where)}
+        if ph["built"] > ph["total"]:
+            raise Invalid(where + "built ne peut pas depasser total")
+        phases.append(ph)
+    site["phases"] = phases
+
+    defects = []
+    for i, d in enumerate(_req_list(data, "defect_list", MAX_LIST)):
+        where = "malfacon %d : " % (i + 1)
+        d = _req_obj(d, where)
+        if d.get("part") not in PARTS:
+            raise Invalid(where + "part inconnue (%s)" % ", ".join(sorted(PARTS)))
+        item = {"part": d["part"]}
+        item.update(_xyz(d, where))
+        item["reason"] = _req_str(d, "reason", MAX_REASON, where)
+        defects.append(item)
+    site["defect_list"] = defects
+
+    reserves = []
+    for i, r in enumerate(_req_list(data, "reserve_list", MAX_LIST)):
+        where = "reserve %d : " % (i + 1)
+        r = _req_obj(r, where)
+        item = {"id": _req_count(r, "id", where)}
+        item.update(_xyz(r, where))
+        item["note"] = _req_str(r, "note", MAX_NOTE, where)
+        reserves.append(item)
+    site["reserve_list"] = reserves
+
+    events = []
+    for i, e in enumerate(_req_list(data, "events", MAX_EVENTS)):
+        where = "evenement %d : " % (i + 1)
+        e = _req_obj(e, where)
+        t = e.get("t")
+        if not _is_num(t) or t < 0 or t > MAX_ELAPSED:
+            raise Invalid(where + "t doit etre un nombre positif")
+        events.append({"t": round(float(t), 2),
+                       "text": _req_str(e, "text", MAX_EVENT_TEXT, where)})
+    site["events"] = events
+
+    plan = []
+    for i, b in enumerate(_req_list(data, "plan", MAX_BRICKS, allow_empty=False)):
+        where = "plan, brique %d : " % (i + 1)
+        brick = clean_brick(b, where)
+        status = b.get("status")
+        if status is not None:
+            if status not in PLAN_STATUS:
+                raise Invalid(where + 'status doit valoir "built" ou "missing"')
+            brick["status"] = status
+        plan.append(brick)
+    site["plan"] = plan
+
+    placed = []
+    for i, b in enumerate(_req_list(data, "placed", MAX_BRICKS)):
+        where = "realise, brique %d : " % (i + 1)
+        brick = clean_brick(b, where)
+        status = b.get("status", "ok")
+        if status not in PLACED_STATUS:
+            raise Invalid(where + 'status doit valoir "ok", "defect" ou "unsupported"')
+        brick["status"] = status
+        placed.append(brick)
+    site["placed"] = placed
+    return site
+
+
+def save_site(site_id, site):
+    d = sites_dir()
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".tmp-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(site, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, site_path(site_id))
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def load_site(site_id):
+    if not ID_RE.match(site_id):
+        return None
+    try:
+        with open(site_path(site_id), encoding="utf-8") as f:
+            site = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(site, dict):
+        return None
+    site["id"] = site_id
+    return site
+
+
+def new_site_id():
+    with _write_lock:
+        while True:
+            site_id = secrets.token_hex(4)
+            if not os.path.exists(site_path(site_id)):
+                return site_id
+
+
+def _site_files():
+    try:
+        return [n for n in os.listdir(sites_dir())
+                if n.endswith(".json") and not n.startswith(".")]
+    except OSError:
+        return []
+
+
+def list_sites():
+    items = []
+    for name in _site_files():
+        site_id = name[:-5]
+        site = load_site(site_id)
+        if site is None:
+            continue
+        s = {"id": site_id}
+        for k in SITE_SUMMARY_KEYS:
+            s[k] = site.get(k)
+        s["phase_count"] = len(site.get("phases") or [])
+        items.append(s)
+    items.sort(key=lambda s: str(s.get("created") or ""), reverse=True)
+    return items
+
+
+def seed_site_report():
+    """Maison individuelle 12 x 8 tenons : fondations, deux niveaux de murs,
+    toiture. Environ 60 % realise, 2 malfacons, 1 porte-a-faux, 1 reserve."""
+    grey, wall, upper, roof = "#8d939b", "#d9c7a3", "#c9b48b", "#a8432f"
+    phases = []
+
+    def course(y, stagger, color):
+        out = []
+        if stagger:
+            for z in (0, 7):
+                out.append(_b("1x2", 0, y, z, 90, color))
+                out.append(_b("1x4", 2, y, z, 90, color))
+                out.append(_b("1x4", 6, y, z, 90, color))
+                out.append(_b("1x2", 10, y, z, 90, color))
+            for x in (0, 11):
+                out.append(_b("1x2", x, y, 1, 0, color))
+                out.append(_b("1x4", x, y, 3, 0, color))
+        else:
+            for z in (0, 7):
+                for x in (0, 4, 8):
+                    out.append(_b("1x4", x, y, z, 90, color))
+            for x in (0, 11):
+                out.append(_b("1x4", x, y, 1, 0, color))
+                out.append(_b("1x2", x, y, 5, 0, color))
+        return out
+
+    found = [_b("plate2x4", x, 0, z, 0, grey) for x in range(0, 12, 2) for z in (0, 4)]
+    rdc = course(1, False, wall) + course(4, True, wall)
+    etage = course(7, False, upper)
+    toit = [_b("plate2x4", x, 10, z, 0, roof) for x in range(0, 12, 2) for z in (0, 4)]
+    groups = [("Fondations", found), ("Murs RDC", rdc),
+              ("Murs étage", etage), ("Toiture", toit)]
+
+    # Deux briques du 2e rang du RDC posees decalees : malfacons.
+    defect_idx = {len(found) + 10 + 2, len(found) + 10 + 9}
+    plan, placed, defect_list = [], [], []
+    i = 0
+    for pname, bricks in groups:
+        built = 0
+        for b in bricks:
+            p = dict(b)
+            done = pname in ("Fondations", "Murs RDC") and i not in defect_idx
+            p["status"] = "built" if done else "missing"
+            plan.append(p)
+            if done:
+                built += 1
+                q = dict(b)
+                q["status"] = "ok"
+                placed.append(q)
+            elif i in defect_idx:
+                q = dict(b)
+                q["x"] += 1
+                q["status"] = "defect"
+                placed.append(q)
+                defect_list.append({"part": q["part"], "x": q["x"], "y": q["y"],
+                                    "z": q["z"], "reason": "Décalée d'un tenon (hors plan)"})
+            i += 1
+        phases.append({"name": pname, "built": built, "total": len(bricks)})
+    # Une brique posee sur le vide, a cote du mur pignon : porte-a-faux.
+    placed.append({"part": "1x2", "x": 12, "y": 7, "z": 3, "rot": 0,
+                   "color": wall, "status": "unsupported"})
+    built = sum(p["built"] for p in phases)
+    total = len(plan)
+    report = {
+        "format": SITE_FORMAT, "name": "Maison individuelle", "author": "Ethaniel",
+        "created": now_iso(45),
+        "progress": round(100 * built / total), "built": built, "total": total,
+        "defects": len(defect_list), "reserves": 1, "unsupported": 1,
+        "quake": {"done": True, "broken": 3},
+        "elapsed_seconds": 412.5,
+        "phases": phases,
+        "defect_list": defect_list,
+        "reserve_list": [{"id": 1, "x": 11, "y": 4, "z": 3,
+                          "note": "Joint à reprendre sur le pignon est"}],
+        "events": [
+            {"t": 0, "text": "Ouverture du chantier"},
+            {"t": 38.2, "text": "Phase Fondations terminée"},
+            {"t": 121.7, "text": "Malfaçon signalée : brique 1x4 décalée (rang 2)"},
+            {"t": 164.0, "text": "Réserve n°1 : joint à reprendre sur le pignon est"},
+            {"t": 205.4, "text": "Malfaçon signalée : brique 1x4 décalée sur le pignon ouest"},
+            {"t": 251.9, "text": "Porte-à-faux détecté au niveau 7"},
+            {"t": 298.3, "text": "Murs RDC posés, 2 malfaçons ouvertes"},
+            {"t": 377.0, "text": "Test sismique : 3 briques tombées"},
+            {"t": 412.5, "text": "Rapport envoyé"},
+        ],
+        "plan": plan,
+        "placed": placed,
+    }
+    return report
+
+
+def seed_sites():
+    if _site_files():
+        return
+    save_site(new_site_id(), validate_site(seed_site_report()))
+    print("Brick Explorer : 1 rapport de chantier d'exemple ajoute dans %s" % sites_dir())
+
+
+# --------------------------------------------------------------------------
 # HTTP
 # --------------------------------------------------------------------------
 
@@ -550,10 +903,23 @@ class Handler(BaseHTTPRequestHandler):
             build["best_seconds"] = best_seconds(build)
             build.pop("scores", None)
             return self.send_json(200, build)
+        if path == "/api/sites" or path == "/api/sites/":
+            return self.send_json(200, {"sites": list_sites()})
+        if path.startswith("/api/sites/"):
+            site = load_site(path[len("/api/sites/"):].strip("/"))
+            if site is None:
+                return self.send_json(404, {"error": "chantier introuvable"})
+            return self.send_json(200, site)
         if path.startswith("/api/"):
             return self.send_json(404, {"error": "route inconnue"})
         if path in ("/", "/index.html"):
             return self.send_file(os.path.join(STATIC_DIR, "index.html"))
+        if path in ("/chantiers", "/chantiers/"):
+            return self.send_file(os.path.join(STATIC_DIR, "chantiers.html"))
+        if path.startswith("/chantier/"):
+            if not ID_RE.match(path[len("/chantier/"):].strip("/")):
+                return self.send_text(404, "Chantier introuvable")
+            return self.send_file(os.path.join(STATIC_DIR, "chantier.html"))
         if path.startswith("/build/"):
             build_id = path[len("/build/"):].strip("/")
             if not ID_RE.match(build_id):
@@ -569,6 +935,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
+        if path in ("/api/sites", "/api/sites/"):
+            return self.post_site()
         if path.startswith("/api/builds/") and path.strip("/") != "api/builds":
             return self.post_sub(path)
         if path not in ("/api/builds", "/api/builds/"):
@@ -583,6 +951,18 @@ class Handler(BaseHTTPRequestHandler):
         build_id = new_id()
         save_build(build_id, build)
         return self.send_json(201, {"id": build_id, "url": "/build/" + build_id})
+
+    def post_site(self):
+        data = self.read_json(max_body=MAX_SITE_BODY)
+        if data is None:
+            return
+        try:
+            site = validate_site(data)
+        except Invalid as e:
+            return self.send_json(400, {"error": str(e)})
+        site_id = new_site_id()
+        save_site(site_id, site)
+        return self.send_json(201, {"id": site_id, "url": "/chantier/" + site_id})
 
     def post_sub(self, path):
         parts = path[len("/api/builds/"):].strip("/").split("/")
@@ -653,6 +1033,7 @@ def main():
     mimetypes.add_type("text/javascript", ".js")
     mimetypes.add_type("text/css", ".css")
     seed()
+    seed_sites()
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.daemon_threads = True
     print("Brick Explorer sur http://%s:%d/" % (args.host, args.port))
