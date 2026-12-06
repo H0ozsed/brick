@@ -97,7 +97,7 @@ Refaire une construction du site :
 
 `--open <adresse ou fichier>` l'affiche directement, sans le pas à pas.
 
-Pour vérifier l'appli sans personne devant : `BRICK_DEMO=1` lance la démo, `BRICK_KEYS="1:I,6:K"` appuie sur des touches à des instants donnés, `BRICK_CLICK="560,420"` fait un clic, et `tools/shot.sh capture.png 8` prend une capture de la fenêtre.
+Pour vérifier l'appli sans personne devant : `BRICK_DEMO=1` lance la démo, `BRICK_KEYS="1:I,6:K"` appuie sur des touches à des instants donnés (`#` pour F3), `BRICK_CLICK="560,420"` fait un clic, et `tools/shot.sh capture.png 8` prend une capture de la fenêtre.
 
 Sur un bureau Wayland, si la fenêtre ne s'ouvre pas, lance-la par XWayland : `env -u WAYLAND_DISPLAY ./build/bin/brick`.
 

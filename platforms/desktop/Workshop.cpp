@@ -525,8 +525,12 @@ namespace app::desktop
 			_scriptNext = index + 1;
 			std::cout << "[brick] key " << letter << " at " << _scriptTime
 					  << " s" << std::endl;
-			press(static_cast<std::int32_t>(
-				std::toupper(static_cast<unsigned char>(letter))));
+			// "#" stands for F3, the site report.
+			press(letter == '#'
+					  ? static_cast<std::int32_t>(
+						  utility::event::KeyboardEvent::KeyCode::F3)
+					  : static_cast<std::int32_t>(std::toupper(
+						  static_cast<unsigned char>(letter))));
 		}
 	}
 
