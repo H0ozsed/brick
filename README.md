@@ -20,13 +20,35 @@ Brick n'est affilié à aucune marque de jouets. Les pièces sont génériques e
 - **Démo automatique** : la touche M (ou `BRICK_DEMO=1`) construit un mur, une tour fine et une brique mal emboîtée, lance la physique, pousse la tour puis déclenche un séisme. Pratique pour une présentation.
 - **Monuments** : [tools/landmarks.py](tools/landmarks.py) calcule en briques la Tour Eiffel, la pyramide de Gizeh, le Colisée (monuments du domaine public), un château fort et une fusée originale, dans [web/examples/](web/examples/). Une construction haute est recadrée automatiquement.
 
-## Lancer en un clic
+## Démarrage rapide
+
+**1. Installer les prérequis** (une seule fois). Sous Ubuntu ou Debian :
+
+```sh
+sudo apt install cmake g++ python3-dev python3-tk glslang-tools libvulkan-dev vulkan-tools
+bash tools/install_ubuntu_dependencies.sh
+```
+
+Il faut CMake 3.28 ou plus récent, un compilateur C++20, le SDK Vulkan avec `glslangValidator`, et Python 3.9 ou plus récent avec ses fichiers de développement (`python3-dev`) et Tkinter (`python3-tk`) pour le lanceur. Sur un autre système, voir le [README d'origine](docs/GETTING_STARTED_README.md).
+
+**2. Compiler** (la première fois prend quelques minutes, le temps de télécharger les bibliothèques XIDER et Jolt Physics) :
+
+```sh
+cmake --preset default
+cmake --build --preset default --parallel 8
+```
+
+**3. Lancer** :
 
 ```sh
 python3 lancer.py
 ```
 
-Une fenêtre propose les deux interfaces : **Brick** (construire, démo physique, Brick Explorer) et **Brick Chantier** (ouvrir la maison, l'immeuble ou le hangar, démo, suivi de chantier, plan d'architecte). Elle démarre le site toute seule. Pour l'avoir dans le menu des applications sous Linux :
+Une fenêtre propose les deux interfaces : **Brick** (construire, démo physique, Brick Explorer) et **Brick Chantier** (ouvrir la maison, l'immeuble ou le hangar, démo, suivi de chantier, plan d'architecte). Elle démarre le site toute seule, à l'adresse http://127.0.0.1:8787.
+
+Pour une présentation, le bouton **Démonstration** de Brick Chantier montre tout le parcours en une minute : le plan d'architecte s'ouvre, la maquette se construit lot par lot avec deux erreurs et une réserve, le test sismique se lance, puis le rapport arrive sur le suivi de chantier.
+
+Pour avoir le lanceur dans le menu des applications sous Linux :
 
 ```sh
 sed "s|BRICK_ROOT|$PWD|g" tools/brick.desktop > ~/.local/share/applications/brick.desktop
@@ -93,17 +115,13 @@ Dans un casque, la maquette apparaîtrait à taille réelle sur le terrain : cha
 | M | chantier : démo automatique du chantier |
 | Clic droit + glisser, W A S D Q E | caméra (celle d'evan) |
 
-## Lancer
+## Lancer à la main (sans le lanceur)
 
-Prérequis, comme le dépôt de départ [getting-started](docs/GETTING_STARTED_README.md) : CMake 3.28 ou plus récent, un compilateur C++20, le SDK Vulkan avec `glslangValidator`, Python 3.9 ou plus récent avec ses fichiers de développement (`python3-dev`).
+Une fois compilé (voir le démarrage rapide) :
 
 ```sh
-cmake --preset default
-cmake --build --preset default --parallel 8
 ./build/bin/brick
 ```
-
-Le premier `cmake` télécharge les bibliothèques XIDER et Jolt Physics, ce qui prend quelques minutes.
 
 Le site, dans un autre terminal (Python standard, sans dépendance) :
 
