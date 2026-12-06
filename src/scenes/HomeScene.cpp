@@ -124,49 +124,29 @@ namespace app::scenes
 		// registry.
 		entities::Text::Builder textBuilder(registry, *_page);
 		auto title = textBuilder.makeText(
-			_page, "Getting started", theme::TypeRole::HeadlineMedium,
+			_page, "Brick", theme::TypeRole::HeadlineMedium,
 			guillaume::getActiveColor(SchemeColorRole::OnSurface));
-		auto subtitle = textBuilder.makeText(
-			_page, "A starter built on evan, guillaume and mais",
-			theme::TypeRole::BodyLarge,
+		auto controls = textBuilder.makeText(
+			_page,
+			"Clic : poser   X : enlever   R : tourner   Tab/molette : piece   "
+			"1-6 : couleur   F : mal emboite   Z : annuler",
+			theme::TypeRole::BodyMedium,
+			guillaume::getActiveColor(SchemeColorRole::OnSurfaceVariant));
+		auto physics = textBuilder.makeText(
+			_page,
+			"G : physique   P : pousser   T : seisme   N : vider   "
+			"F1 : sauver   F2 : publier   L : charger",
+			theme::TypeRole::BodyMedium,
+			guillaume::getActiveColor(SchemeColorRole::OnSurfaceVariant));
+		auto camera = textBuilder.makeText(
+			_page, "Camera : clic droit + glisser, W A S D Q E",
+			theme::TypeRole::BodyMedium,
 			guillaume::getActiveColor(SchemeColorRole::OnSurfaceVariant));
 		_status = textBuilder.makeText(
-			_page, "Waiting for the script...", theme::TypeRole::BodyLarge,
+			_page, "Chargement...", theme::TypeRole::BodyLarge,
 			guillaume::getActiveColor(SchemeColorRole::OnSurface));
 
-		// A click only records a fact in the shared context. The script reads
-		// it on its next on_update() and answers through the status line.
-		entities::Button::Builder buttonBuilder(registry, *_page);
-		auto button = buttonBuilder.makeButton(
-			_page, "Click me",
-			[]() {
-				++context().scripting.frame.clicks;
-			},
-			entities::Button::Color::Filled, entities::Button::Shape::Round,
-			entities::Button::Size::Small, false);
-
-		// Scene transitions: each button leaves this scene for a page of the
-		// widget gallery (src/scenes/gallery/). The switch happens at the end
-		// of the frame: onExit() here, then onEnter() there.
-		auto gallery = buttonBuilder.makeIconButton(
-			_page, "Widget gallery", "widgets",
-			guillaume::components::Glyph::Style::Outlined,
-			[this]() {
-				goToScene<gallery::ButtonsPage>();
-			},
-			entities::Button::Color::Tonal, entities::Button::Shape::Round,
-			entities::Button::Size::Small, false);
-		auto themes = buttonBuilder.makeIconButton(
-			_page, "Theme and storage", "palette",
-			guillaume::components::Glyph::Style::Outlined,
-			[this]() {
-				goToScene<gallery::ThemePage>();
-			},
-			entities::Button::Color::Outlined, entities::Button::Shape::Round,
-			entities::Button::Size::Small, false);
-
-		_page->setEntities(
-			{ title, subtitle, _status, button, gallery, themes });
+		_page->setEntities({ title, controls, physics, camera, _status });
 
 		// Let the host loop update the status line while this scene is shown.
 		context().showStatus = [this](const std::string &status) {

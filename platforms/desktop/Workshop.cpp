@@ -1,0 +1,867 @@
+/*
+ Copyright (c) 2026 Ethaniel
+
+ Permission is hereby granted, free of charge, to any person obtaining a copy of
+ this software and associated documentation files (the "Software"), to deal in
+ the Software without restriction, including without limitation the rights to
+ use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+ of the Software, and to permit persons to whom the Software is furnished to do
+ so, subject to the following conditions:
+
+ The above copyright notice and this permission notice shall be included in all
+ copies or substantial portions of the Software.
+
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
+ */
+
+#include "Workshop.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+#include <sstream>
+#include <stdexcept>
+
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <evan/Engine.hpp>
+
+#include <utility/event/keyboard_event.hpp>
+#include <utility/event/mouse_button_event.hpp>
+#include <utility/event/mouse_motion_event.hpp>
+#include <utility/event/mouse_wheel_event.hpp>
+#include <utility/graphic/mesh.hpp>
+#include <utility/graphic/vertex.hpp>
+
+#include "scripting/Services.hpp"
+
+namespace app::desktop
+{
+	namespace
+	{
+		/// A colour of the palette, with its French name for the status.
+		struct PaletteColor {
+			std::uint32_t rgb;
+			const char *name;
+		};
+
+		constexpr std::array<PaletteColor, 6> Palette { {
+			{ 0xc91a09, "rouge" },
+			{ 0x0055bf, "bleu" },
+			{ 0xf2cd37, "jaune" },
+			{ 0x237841, "vert" },
+			{ 0xf4f4f4, "blanc" },
+			{ 0x1b2a34, "noir" },
+		} };
+
+		constexpr std::uint32_t BaseColor = 0x5aa85a;
+
+		/// Stud radius and height, in studs.
+		constexpr float StudRadius = 0.3f;
+		constexpr float StudHeight = 0.18f;
+		constexpr int StudSegments = 8;
+
+		/// Tallest construction accepted, in plates.
+		constexpr int MaxHeight = 90;
+
+		using utility::graphic::Color32Bit;
+		using utility::graphic::VertexF;
+
+		/// BRICK_FLIP_WINDING=1 turns every face inside out, for a renderer
+		/// with the other front-face convention.
+		bool flipWinding(void)
+		{
+			static const bool flip = [] {
+				const char *value = std::getenv("BRICK_FLIP_WINDING");
+				return value != nullptr && value[0] == '1';
+			}();
+			return flip;
+		}
+
+		Color32Bit shade(std::uint32_t rgb, float factor)
+		{
+			auto channel = [factor](std::uint32_t value) {
+				return static_cast<std::uint8_t>(
+					std::clamp(static_cast<float>(value) * factor, 0.0f,
+							   255.0f));
+			};
+			return Color32Bit(channel((rgb >> 16) & 0xff),
+							  channel((rgb >> 8) & 0xff), channel(rgb & 0xff),
+							  255);
+		}
+
+		std::uint32_t mix(std::uint32_t a, std::uint32_t b, float t)
+		{
+			std::uint32_t result = 0;
+			for (int shift = 0; shift <= 16; shift += 8) {
+				const float ca = static_cast<float>((a >> shift) & 0xff);
+				const float cb = static_cast<float>((b >> shift) & 0xff);
+				result |= static_cast<std::uint32_t>(ca + (cb - ca) * t)
+					<< shift;
+			}
+			return result;
+		}
+
+		/// Collects triangles; colours carry a baked light per face.
+		struct MeshBuilder {
+			std::vector<VertexF> vertices;
+			std::vector<std::uint32_t> indices;
+
+			void quad(const glm::vec3 &a, const glm::vec3 &b,
+					  const glm::vec3 &c, const glm::vec3 &d,
+					  const glm::vec3 &normal, Color32Bit color)
+			{
+				const auto first = static_cast<std::uint32_t>(vertices.size());
+				for (const glm::vec3 &p: { a, b, c, d }) {
+					vertices.emplace_back(
+						utility::graphic::PositionF(p.x, p.y, p.z),
+						utility::math::Vector<float, 3> { normal.x, normal.y,
+														  normal.z },
+						utility::math::Vector<float, 2> { 0.0f, 0.0f }, color);
+				}
+				// Counter-clockwise seen from outside: evan culls back faces.
+				if (flipWinding()) {
+					indices.insert(indices.end(),
+								   { first, first + 2, first + 1, first,
+									 first + 3, first + 2 });
+				} else {
+					indices.insert(indices.end(),
+								   { first, first + 1, first + 2, first,
+									 first + 2, first + 3 });
+				}
+			}
+
+			/// Box centred on `centre` with half sizes `half`.
+			void box(const glm::vec3 &centre, const glm::vec3 &half,
+					 std::uint32_t rgb)
+			{
+				const glm::vec3 lo = centre - half;
+				const glm::vec3 hi = centre + half;
+				// Top, sides and bottom get different light.
+				quad({ lo.x, hi.y, lo.z }, { lo.x, hi.y, hi.z },
+					 { hi.x, hi.y, hi.z }, { hi.x, hi.y, lo.z }, { 0, 1, 0 },
+					 shade(rgb, 1.0f));
+				quad({ lo.x, lo.y, hi.z }, { hi.x, lo.y, hi.z },
+					 { hi.x, hi.y, hi.z }, { lo.x, hi.y, hi.z }, { 0, 0, 1 },
+					 shade(rgb, 0.82f));
+				quad({ hi.x, lo.y, lo.z }, { lo.x, lo.y, lo.z },
+					 { lo.x, hi.y, lo.z }, { hi.x, hi.y, lo.z }, { 0, 0, -1 },
+					 shade(rgb, 0.62f));
+				quad({ hi.x, lo.y, hi.z }, { hi.x, lo.y, lo.z },
+					 { hi.x, hi.y, lo.z }, { hi.x, hi.y, hi.z }, { 1, 0, 0 },
+					 shade(rgb, 0.72f));
+				quad({ lo.x, lo.y, lo.z }, { lo.x, lo.y, hi.z },
+					 { lo.x, hi.y, hi.z }, { lo.x, hi.y, lo.z }, { -1, 0, 0 },
+					 shade(rgb, 0.55f));
+				quad({ lo.x, lo.y, lo.z }, { hi.x, lo.y, lo.z },
+					 { hi.x, lo.y, hi.z }, { lo.x, lo.y, hi.z }, { 0, -1, 0 },
+					 shade(rgb, 0.4f));
+			}
+
+			/// Stud standing on `base`.
+			void stud(const glm::vec3 &base, std::uint32_t rgb)
+			{
+				const glm::vec3 top = base + glm::vec3(0, StudHeight, 0);
+				const auto centre	= static_cast<std::uint32_t>(vertices.size());
+				const Color32Bit capColor = shade(rgb, 1.08f);
+				vertices.emplace_back(
+					utility::graphic::PositionF(top.x, top.y, top.z),
+					utility::math::Vector<float, 3> { 0, 1, 0 },
+					utility::math::Vector<float, 2> { 0, 0 }, capColor);
+				for (int i = 0; i < StudSegments; ++i) {
+					const float a0 = static_cast<float>(i) * 6.2831853f
+						/ static_cast<float>(StudSegments);
+					const float a1 = static_cast<float>(i + 1) * 6.2831853f
+						/ static_cast<float>(StudSegments);
+					const glm::vec3 r0(std::cos(a0) * StudRadius, 0,
+									   std::sin(a0) * StudRadius);
+					const glm::vec3 r1(std::cos(a1) * StudRadius, 0,
+									   std::sin(a1) * StudRadius);
+					const float light = 0.6f + 0.35f * (0.5f + 0.5f * r0.z / StudRadius);
+					quad(base + r0, base + r1, top + r1, top + r0,
+						 glm::normalize(r0 + r1), shade(rgb, light));
+				}
+				const auto ring = static_cast<std::uint32_t>(vertices.size());
+				for (int i = 0; i < StudSegments; ++i) {
+					const float a = static_cast<float>(i) * 6.2831853f
+						/ static_cast<float>(StudSegments);
+					vertices.emplace_back(
+						utility::graphic::PositionF(
+							top.x + std::cos(a) * StudRadius, top.y,
+							top.z + std::sin(a) * StudRadius),
+						utility::math::Vector<float, 3> { 0, 1, 0 },
+						utility::math::Vector<float, 2> { 0, 0 }, capColor);
+				}
+				for (std::uint32_t i = 0; i < StudSegments; ++i) {
+					const std::uint32_t a = ring + i;
+					const std::uint32_t b = ring + (i + 1) % StudSegments;
+					if (flipWinding()) {
+						indices.insert(indices.end(), { centre, b, a });
+					} else {
+						indices.insert(indices.end(), { centre, a, b });
+					}
+				}
+			}
+
+			utility::graphic::Mesh build(void) const
+			{
+				return utility::graphic::Mesh(vertices, indices);
+			}
+		};
+
+		/// Mesh of a part, centred, width along x and depth along z.
+		utility::graphic::Mesh partMesh(const brick::Part &part,
+										std::uint32_t rgb, float grow)
+		{
+			MeshBuilder builder;
+			const float height =
+				static_cast<float>(part.height) * brick::PlateHeight;
+			const glm::vec3 half(static_cast<float>(part.width) * 0.5f,
+								 height * 0.5f,
+								 static_cast<float>(part.depth) * 0.5f);
+			// A hair smaller than the cell so neighbours show a seam.
+			builder.box(glm::vec3(0), half * grow - glm::vec3(0.01f, 0, 0.01f),
+						rgb);
+			for (int x = 0; x < part.width; ++x) {
+				for (int z = 0; z < part.depth; ++z) {
+					builder.stud(glm::vec3(static_cast<float>(x) + 0.5f - half.x,
+										   half.y * grow,
+										   static_cast<float>(z) + 0.5f
+											   - half.z),
+								 rgb);
+				}
+			}
+			return builder.build();
+		}
+
+		utility::graphic::Mesh baseMesh(void)
+		{
+			MeshBuilder builder;
+			const float size = static_cast<float>(brick::BaseSize);
+			builder.box(glm::vec3(size * 0.5f, -brick::PlateHeight * 0.5f,
+								  size * 0.5f),
+						glm::vec3(size * 0.5f, brick::PlateHeight * 0.5f,
+								  size * 0.5f),
+						BaseColor);
+			for (int x = 0; x < brick::BaseSize; ++x) {
+				for (int z = 0; z < brick::BaseSize; ++z) {
+					builder.stud(glm::vec3(static_cast<float>(x) + 0.5f, 0.0f,
+										   static_cast<float>(z) + 0.5f),
+								 BaseColor);
+				}
+			}
+			return builder.build();
+		}
+
+		/// Ray against an axis-aligned box; returns the distance or -1.
+		float rayBox(const glm::vec3 &origin, const glm::vec3 &direction,
+					 const glm::vec3 &lo, const glm::vec3 &hi,
+					 glm::vec3 &normal)
+		{
+			float tNear = -std::numeric_limits<float>::max();
+			float tFar	= std::numeric_limits<float>::max();
+			for (int axis = 0; axis < 3; ++axis) {
+				if (std::abs(direction[axis]) < 1e-6f) {
+					if (origin[axis] < lo[axis] || origin[axis] > hi[axis]) {
+						return -1.0f;
+					}
+					continue;
+				}
+				float t0 = (lo[axis] - origin[axis]) / direction[axis];
+				float t1 = (hi[axis] - origin[axis]) / direction[axis];
+				float sign = -1.0f;
+				if (t0 > t1) {
+					std::swap(t0, t1);
+					sign = 1.0f;
+				}
+				if (t0 > tNear) {
+					tNear		 = t0;
+					normal		 = glm::vec3(0);
+					normal[axis] = sign;
+				}
+				tFar = std::min(tFar, t1);
+				if (tNear > tFar || tFar < 0) {
+					return -1.0f;
+				}
+			}
+			return tNear >= 0 ? tNear : -1.0f;
+		}
+
+		std::string hex(std::uint32_t rgb)
+		{
+			char text[8];
+			std::snprintf(text, sizeof(text), "%06x", rgb & 0xffffff);
+			return text;
+		}
+
+		std::size_t partIndexOf(const std::string &id)
+		{
+			for (std::size_t i = 0; i < brick::Parts.size(); ++i) {
+				if (brick::Parts[i].id == id) {
+					return i;
+				}
+			}
+			return 0;
+		}
+
+		bool samePlace(const brick::Brick &a, const brick::Brick &b)
+		{
+			return a.part == b.part && a.x == b.x && a.y == b.y && a.z == b.z
+				&& brick::footprint(a) == brick::footprint(b)
+				&& (a.color & 0xffffff) == (b.color & 0xffffff);
+		}
+	}	 // namespace
+
+	Workshop::Workshop(evan::Engine &engine, scripting::BrickBridge &bridge)
+		: _engine(engine)
+		, _bridge(bridge)
+	{
+		_ghost.part = std::string(brick::Parts[_partIndex].id);
+	}
+
+	Workshop::~Workshop(void) = default;
+
+	void Workshop::placeBoard(void)
+	{
+		const auto view		= _engine.getView();
+		const auto position = view.getPose().getPosition();
+		const auto forward	= view.getForward();
+		const glm::vec3 eye(position.x, position.y, position.z);
+		glm::vec3 ahead(forward.x, 0.0f, forward.z);
+		if (glm::length(ahead) < 1e-3f) {
+			ahead = glm::vec3(0, 0, -1);
+		}
+		ahead = glm::normalize(ahead);
+
+		const float farPlane  = view.getFarPlane();
+		const float nearPlane = view.getNearPlane();
+		const float distance =
+			std::clamp(farPlane * 0.3f, nearPlane * 40.0f, farPlane * 0.6f);
+		const float tanHalf = std::tan(std::abs(view.getFieldOfView().getRight()));
+		// The board takes about two thirds of the width of the view.
+		const float scale = 0.42f * 2.0f * distance * tanHalf
+			/ static_cast<float>(brick::BaseSize);
+
+		const float yaw = std::atan2(-ahead.x, -ahead.z);
+		const float half = static_cast<float>(brick::BaseSize) * 0.5f;
+		// guillaume's panel sits on the right: keep the board on the left.
+		const glm::vec3 right = glm::cross(ahead, glm::vec3(0, 1, 0));
+
+		_board = glm::translate(glm::mat4(1.0f),
+								eye + ahead * distance
+									- right * (distance * 0.32f)
+									- glm::vec3(0, distance * 0.08f, 0));
+		_board = glm::rotate(_board, yaw, glm::vec3(0, 1, 0));
+		_board = glm::rotate(_board, glm::radians(58.0f), glm::vec3(1, 0, 0));
+		_board = glm::scale(_board, glm::vec3(scale));
+		_board = glm::translate(_board, glm::vec3(-half, 0, -half));
+		_boardPlaced = true;
+
+		std::cout << "[brick] board at distance " << distance << ", scale "
+				  << scale << " (near " << nearPlane << ", far " << farPlane
+				  << ")" << std::endl;
+
+		_baseObject = _engine.addMesh(baseMesh(), "default_material", "mesh");
+		_engine.setObjectTransform(_baseObject, _board);
+	}
+
+	std::size_t Workshop::addObject(const brick::Brick &brick, bool ghost)
+	{
+		const brick::Part *part = brick::findPart(brick.part);
+		if (part == nullptr) {
+			return 0;
+		}
+		const std::uint32_t rgb = ghost ? mix(brick.color, 0xffffff, 0.45f)
+										: brick.color;
+		const std::size_t object = _engine.addMesh(
+			partMesh(*part, rgb, ghost ? 1.03f : 1.0f), "default_material",
+			"mesh");
+		_engine.setObjectTransform(object, _board * brick::restTransform(brick));
+		return object;
+	}
+
+	void Workshop::removeObject(std::size_t object)
+	{
+		if (object != 0) {
+			_engine.removeObject(nullptr, object);
+		}
+	}
+
+	bool Workshop::pick(glm::vec3 &point, glm::vec3 &normal,
+						int &hitIndex) const
+	{
+		if (_mouse.x < 0) {
+			return false;
+		}
+		glm::vec3 origin;
+		glm::vec3 direction;
+		try {
+			const auto ray = _engine.getView().viewPointToRay(
+				utility::math::Vector<float, 2> { _mouse.x, _mouse.y });
+			const auto o = ray.getOrigin();
+			const auto d = ray.getDirection();
+			origin		 = glm::vec3(o.x, o.y, o.z);
+			direction	 = glm::vec3(d.x, d.y, d.z);
+		} catch (const std::exception &) {
+			return false;
+		}
+		const glm::mat4 toBoard = glm::inverse(_board);
+		const glm::vec3 boardOrigin = glm::vec3(toBoard * glm::vec4(origin, 1));
+		const glm::vec3 boardDirection =
+			glm::normalize(glm::vec3(toBoard * glm::vec4(direction, 0)));
+
+		float best = std::numeric_limits<float>::max();
+		hitIndex   = -2;
+
+		// The base plate.
+		glm::vec3 faceNormal;
+		const float base = static_cast<float>(brick::BaseSize);
+		float t = rayBox(boardOrigin, boardDirection,
+						 glm::vec3(0, -brick::PlateHeight, 0),
+						 glm::vec3(base, 0, base), faceNormal);
+		if (t >= 0 && t < best) {
+			best	 = t;
+			normal	 = faceNormal;
+			hitIndex = -1;
+		}
+		// Each brick, as a box in its own frame (it may have moved).
+		for (std::size_t i = 0; i < _placed.size(); ++i) {
+			const brick::Brick &b	= _placed[i].brick;
+			const brick::Part *part = brick::findPart(b.part);
+			if (part == nullptr) {
+				continue;
+			}
+			const glm::mat4 local = _physics.running()
+				? _physics.transform(i)
+				: brick::restTransform(b);
+			const glm::mat4 toLocal = glm::inverse(local);
+			const glm::vec3 o = glm::vec3(toLocal * glm::vec4(boardOrigin, 1));
+			const glm::vec3 d = glm::vec3(toLocal * glm::vec4(boardDirection, 0));
+			const glm::vec3 half(static_cast<float>(part->width) * 0.5f,
+								 static_cast<float>(part->height)
+									 * brick::PlateHeight * 0.5f,
+								 static_cast<float>(part->depth) * 0.5f);
+			t = rayBox(o, d, -half, half, faceNormal);
+			if (t >= 0 && t < best) {
+				best	 = t;
+				normal	 = glm::normalize(
+					 glm::vec3(local * glm::vec4(faceNormal, 0)));
+				hitIndex = static_cast<int>(i);
+			}
+		}
+		if (hitIndex == -2) {
+			return false;
+		}
+		point = boardOrigin + boardDirection * best;
+		return true;
+	}
+
+	int Workshop::stackHeight(int x, int z, int width, int depth) const
+	{
+		int top = 0;
+		for (const Placed &placed: _placed) {
+			const brick::Brick &b = placed.brick;
+			const auto [w, d]	  = brick::footprint(b);
+			if (b.x < x + width && x < b.x + w && b.z < z + depth
+				&& z < b.z + d) {
+				top = std::max(top, b.y + brick::heightOf(b));
+			}
+		}
+		return top;
+	}
+
+	void Workshop::updateGhost(void)
+	{
+		_ghost.part	 = std::string(brick::Parts[_partIndex].id);
+		_ghost.color = Palette[_colorIndex].rgb;
+		_ghost.rot	 = _rotation;
+		_ghost.loose = _looseMode;
+		_ghost.offset =
+			_looseMode ? glm::vec3(0.5f, 0.0f, 0.35f) : glm::vec3(0.0f);
+
+		glm::vec3 point;
+		glm::vec3 normal;
+		int hit		= -2;
+		_ghostValid = !_physics.running() && pick(point, normal, hit);
+		if (_ghostValid) {
+			const glm::vec3 anchor =
+				normal.y > 0.5f ? point : point + normal * 0.5f;
+			const auto [width, depth] = brick::footprint(_ghost);
+			_ghost.x = std::clamp(
+				static_cast<int>(std::lround(anchor.x - width * 0.5f)), 0,
+				brick::BaseSize - width);
+			_ghost.z = std::clamp(
+				static_cast<int>(std::lround(anchor.z - depth * 0.5f)), 0,
+				brick::BaseSize - depth);
+			_ghost.y = stackHeight(_ghost.x, _ghost.z, width, depth);
+			_ghostValid = _ghost.y + brick::heightOf(_ghost) <= MaxHeight;
+		}
+
+		const std::string key = _ghost.part + hex(_ghost.color);
+		if (key != _ghostKey) {
+			removeObject(_ghostObject);
+			_ghostObject = addObject(_ghost, true);
+			_ghostKey	 = key;
+		}
+		const glm::mat4 hidden = glm::scale(glm::mat4(1.0f), glm::vec3(0.0f));
+		_engine.setObjectTransform(
+			_ghostObject,
+			_ghostValid ? _board * brick::restTransform(_ghost) : hidden);
+	}
+
+	void Workshop::place(void)
+	{
+		if (!_ghostValid || _physics.running()) {
+			return;
+		}
+		if (!_guide.empty() && _guideStep < _guide.size()) {
+			if (!samePlace(_ghost, _guide[_guideStep])) {
+				_message =
+					"Pas tout a fait : pose la brique a l'endroit qui clignote";
+				_messageTime = 3.0f;
+				return;
+			}
+		}
+		Placed placed { _ghost, 0 };
+		placed.object = addObject(placed.brick, false);
+		_placed.push_back(placed);
+		if (!_guide.empty() && _guideStep < _guide.size()) {
+			++_guideStep;
+			_message	 = _guideStep == _guide.size()
+					 ? "Bravo, construction terminee !"
+					 : "Bien joue, brique suivante";
+			_messageTime = 3.0f;
+		}
+	}
+
+	void Workshop::removeUnderCursor(void)
+	{
+		glm::vec3 point;
+		glm::vec3 normal;
+		int hit = -2;
+		if (_physics.running() || !pick(point, normal, hit) || hit < 0) {
+			return;
+		}
+		removeObject(_placed[static_cast<std::size_t>(hit)].object);
+		_placed.erase(_placed.begin() + hit);
+	}
+
+	void Workshop::undo(void)
+	{
+		if (_physics.running() || _placed.empty()) {
+			return;
+		}
+		removeObject(_placed.back().object);
+		_placed.pop_back();
+		if (!_guide.empty() && _guideStep > 0) {
+			--_guideStep;
+		}
+	}
+
+	void Workshop::clear(void)
+	{
+		setPhysics(false);
+		for (const Placed &placed: _placed) {
+			removeObject(placed.object);
+		}
+		_placed.clear();
+		_guide.clear();
+		_guideStep = 0;
+	}
+
+	void Workshop::setPhysics(bool enabled)
+	{
+		if (enabled == _physics.running()) {
+			return;
+		}
+		if (enabled) {
+			std::vector<brick::Brick> bricks;
+			bricks.reserve(_placed.size());
+			for (const Placed &placed: _placed) {
+				bricks.push_back(placed.brick);
+			}
+			_physics.start(bricks);
+			_message = "Physique active : P pousse, T secoue, G revient";
+		} else {
+			_physics.stop();
+			for (const Placed &placed: _placed) {
+				_engine.setObjectTransform(
+					placed.object, _board * brick::restTransform(placed.brick));
+			}
+			_message = "Retour a la construction";
+		}
+		_messageTime = 3.0f;
+	}
+
+	void Workshop::pushUnderCursor(void)
+	{
+		setPhysics(true);
+		glm::vec3 point;
+		glm::vec3 normal;
+		int hit = -2;
+		if (!pick(point, normal, hit) || hit < 0) {
+			return;
+		}
+		glm::vec3 direction = -normal;
+		direction.y			= 0.0f;
+		if (glm::length(direction) < 1e-3f) {
+			direction = glm::vec3(0, 0, -1);
+		}
+		_physics.push(static_cast<std::size_t>(hit), glm::normalize(direction),
+					  6.0f);
+	}
+
+	void Workshop::handle(const std::shared_ptr<utility::event::Event> &event)
+	{
+		using utility::event::KeyboardEvent;
+		using utility::event::MouseButtonEvent;
+		using utility::event::MouseMotionEvent;
+		using utility::event::MouseWheelEvent;
+
+		if (auto motion = std::dynamic_pointer_cast<MouseMotionEvent>(event)) {
+			const auto position = motion->getPosition();
+			_mouse				= glm::vec2(position.x, position.y);
+			return;
+		}
+		if (auto button = std::dynamic_pointer_cast<MouseButtonEvent>(event)) {
+			const auto position = button->getPosition();
+			_mouse				= glm::vec2(position.x, position.y);
+			if (button->isButtonPressed()
+				&& button->getButton() == MouseButtonEvent::Button::Left) {
+				updateGhost();
+				place();
+			}
+			return;
+		}
+		if (auto wheel = std::dynamic_pointer_cast<MouseWheelEvent>(event)) {
+			const float offset = wheel->getOffset().y;
+			if (offset > 0) {
+				_partIndex = (_partIndex + 1) % brick::Parts.size();
+			} else if (offset < 0) {
+				_partIndex = (_partIndex + brick::Parts.size() - 1)
+					% brick::Parts.size();
+			}
+			return;
+		}
+		auto key = std::dynamic_pointer_cast<KeyboardEvent>(event);
+		if (!key || !key->getIsDownEvent() || key->getIsRepeatEvent()) {
+			return;
+		}
+		using Key = KeyboardEvent::KeyCode;
+		switch (key->getKeycode()) {
+			case Key::Num1:
+			case Key::Num2:
+			case Key::Num3:
+			case Key::Num4:
+			case Key::Num5:
+			case Key::Num6:
+				_colorIndex = static_cast<std::size_t>(
+					static_cast<std::int32_t>(key->getKeycode())
+					- static_cast<std::int32_t>(Key::Num1));
+				break;
+			case Key::Tab:
+				_partIndex = (_partIndex + 1) % brick::Parts.size();
+				break;
+			case Key::R:
+				_rotation = (_rotation + 90) % 360;
+				break;
+			case Key::F:
+				_looseMode	 = !_looseMode;
+				_message	 = _looseMode ? "Mode mal emboite : la brique ne "
+											"tient pas, elle tombera"
+										  : "Mode emboite";
+				_messageTime = 3.0f;
+				break;
+			case Key::X:
+			case Key::Delete:
+				removeUnderCursor();
+				break;
+			case Key::Z:
+				undo();
+				break;
+			case Key::G:
+				setPhysics(!_physics.running());
+				break;
+			case Key::P:
+				pushUnderCursor();
+				break;
+			case Key::T:
+				setPhysics(true);
+				_physics.setQuake(!_physics.quake());
+				_message	 = _physics.quake() ? "Seisme !" : "Le calme revient";
+				_messageTime = 3.0f;
+				break;
+			case Key::N:
+				clear();
+				_message	 = "Nouvelle construction";
+				_messageTime = 3.0f;
+				break;
+			case Key::F1:
+				_bridge.request = "save";
+				break;
+			case Key::F2:
+				_bridge.request = "publish";
+				break;
+			case Key::L:
+				_bridge.request = "load";
+				break;
+			default:
+				break;
+		}
+	}
+
+	std::string Workshop::serialize(void) const
+	{
+		std::ostringstream out;
+		for (const Placed &placed: _placed) {
+			const brick::Brick &b = placed.brick;
+			out << b.part << ' ' << b.x << ' ' << b.y << ' ' << b.z << ' '
+				<< b.rot << ' ' << hex(b.color) << ' ' << (b.loose ? 1 : 0)
+				<< '\n';
+		}
+		return out.str();
+	}
+
+	void Workshop::loadBuild(const std::string &lines, bool guided)
+	{
+		std::vector<brick::Brick> bricks;
+		std::istringstream in(lines);
+		std::string line;
+		while (std::getline(in, line)) {
+			std::istringstream fields(line);
+			brick::Brick b;
+			std::string color;
+			int loose = 0;
+			if (!(fields >> b.part >> b.x >> b.y >> b.z >> b.rot >> color)) {
+				continue;
+			}
+			fields >> loose;
+			if (brick::findPart(b.part) == nullptr) {
+				continue;
+			}
+			b.color	 = static_cast<std::uint32_t>(std::stoul(color, nullptr, 16));
+			b.loose	 = loose != 0;
+			b.offset = b.loose ? glm::vec3(0.5f, 0.0f, 0.35f) : glm::vec3(0.0f);
+			bricks.push_back(b);
+		}
+		clear();
+		if (guided) {
+			_guide	   = bricks;
+			_guideStep = 0;
+			_message   = "Refais la construction : " + std::to_string(bricks.size())
+				+ " briques";
+		} else {
+			for (const brick::Brick &b: bricks) {
+				Placed placed { b, 0 };
+				placed.object = addObject(b, false);
+				_placed.push_back(placed);
+			}
+			_message = "Construction chargee : " + std::to_string(bricks.size())
+				+ " briques";
+		}
+		_messageTime = 4.0f;
+	}
+
+	void Workshop::syncBridge(void)
+	{
+		_bridge.bricks = serialize();
+		if (!_bridge.incoming.empty()) {
+			const std::string incoming = _bridge.incoming;
+			const bool guided		   = _bridge.incomingGuided;
+			_bridge.incoming.clear();
+			loadBuild(incoming, guided);
+		}
+		if (!_bridge.message.empty()) {
+			_message	 = _bridge.message;
+			_messageTime = 5.0f;
+			_bridge.message.clear();
+		}
+	}
+
+	void Workshop::frame(float deltaSeconds)
+	{
+		if (!_boardPlaced) {
+			placeBoard();
+		}
+		syncBridge();
+
+		// In rebuild mode the next brick is picked for the player.
+		if (!_guide.empty() && _guideStep < _guide.size()) {
+			const brick::Brick &next = _guide[_guideStep];
+			_partIndex				 = partIndexOf(next.part);
+			for (std::size_t i = 0; i < Palette.size(); ++i) {
+				if (Palette[i].rgb == (next.color & 0xffffff)) {
+					_colorIndex = i;
+				}
+			}
+			_rotation  = next.rot;
+			_looseMode = next.loose;
+		}
+
+		if (_physics.running()) {
+			_physics.step(deltaSeconds);
+			for (std::size_t i = 0; i < _placed.size(); ++i) {
+				_engine.setObjectTransform(_placed[i].object,
+										   _board * _physics.transform(i));
+			}
+		}
+		updateGhost();
+
+		// The next brick of a rebuild blinks where it goes.
+		if (!_guide.empty() && _guideStep < _guide.size() && _ghostValid
+			&& !_physics.running()) {
+			const brick::Brick &next = _guide[_guideStep];
+			const bool on = std::fmod(_messageTime + 100.0f, 0.8f) < 0.4f;
+			if (!samePlace(_ghost, next) && on) {
+				_engine.setObjectTransform(_ghostObject,
+										   _board * brick::restTransform(next));
+			}
+		}
+		_messageTime = std::max(0.0f, _messageTime - deltaSeconds);
+		if (_messageTime <= 0.0f && !_guide.empty()) {
+			_messageTime = 0.0f;
+		}
+	}
+
+	std::string Workshop::status(void) const
+	{
+		std::string line = std::string(brick::Parts[_partIndex].id) + " "
+			+ Palette[_colorIndex].name + " | " + std::to_string(_placed.size())
+			+ " briques";
+		if (_rotation != 0) {
+			line += " | tournee " + std::to_string(_rotation);
+		}
+		if (_looseMode) {
+			line += " | MAL EMBOITE";
+		}
+		if (_physics.running()) {
+			line += " | PHYSIQUE";
+			if (_physics.quake()) {
+				line += " SEISME";
+			}
+			if (_physics.brokenCount() > 0) {
+				line += " | " + std::to_string(_physics.brokenCount())
+					+ " liaisons cassees";
+			}
+		}
+		if (!_guide.empty()) {
+			line += " | etape " + std::to_string(std::min(_guideStep + 1, _guide.size()))
+				+ "/" + std::to_string(_guide.size());
+		}
+		if (_messageTime > 0.0f && !_message.empty()) {
+			line += "\n" + _message;
+		}
+		return line;
+	}
+}	 // namespace app::desktop

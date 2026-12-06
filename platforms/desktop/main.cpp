@@ -49,6 +49,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <functional>
 #include <filesystem>
 #include <iostream>
 #include <memory>
@@ -81,10 +82,48 @@
 #include "Application.hpp"
 #include "Frame.hpp"
 #include "ScriptingTour.hpp"
+#include "Workshop.hpp"
 #include "scripting/Scripting.hpp"
 
 namespace
 {
+	/**
+	 * @brief evan's engine with a tap on the input events.
+	 *
+	 * guillaume installs the engine's event callback; the workshop needs the
+	 * same mouse and keyboard events to place bricks, so the callback is
+	 * wrapped the first time events are polled.
+	 */
+	class TappedEngine: public evan::Engine
+	{
+		public:
+		using evan::Engine::Engine;
+
+		/// Called with every event before guillaume sees it.
+		std::function<void(const std::shared_ptr<utility::event::Event> &)>
+			tap;
+
+		void pollEvents() override
+		{
+			auto &callback = getEventCallback();
+			if (callback && !_wrapped) {
+				Handler original = callback;
+				callback		 = [this, original](
+							   std::shared_ptr<utility::event::Event> &event) {
+					if (tap) {
+						tap(event);
+					}
+					original(event);
+				};
+				_wrapped = true;
+			}
+			evan::Engine::pollEvents();
+		}
+
+		private:
+		bool _wrapped = false;
+	};
+
 	/// Python module holding the hooks: scripts/app.py.
 	constexpr std::string_view scriptModule = "app";
 
@@ -323,14 +362,14 @@ namespace
 
 		utility::DefaultSystemIO systemIo;
 		auto resources = std::make_shared<utility::RessourceProvider>(systemIo);
-		auto engine	   = std::make_unique<evan::Engine>(
+		auto engine	   = std::make_unique<TappedEngine>(
 			   resources, makePlatform(services.settings),
 			   makeRenderSettings(services.settings));
 
 		// The engine settings the script proposed in configure(). guillaume
 		// owns the engine from the next statement on; the pointer stays
 		// valid as long as the application.
-		evan::Engine *evanEngine = engine.get();
+		TappedEngine *evanEngine = engine.get();
 		evanEngine->setTargetFps(
 			static_cast<float>(services.settings.targetFps));
 		evanEngine->setShouldCaptureViewportInput(
@@ -338,6 +377,13 @@ namespace
 
 		// The scenes are listed in src/Application.hpp.
 		app::Application application(resources, std::move(engine));
+
+		// The brick board, drawn through evan next to guillaume's panel.
+		app::desktop::Workshop workshop(*evanEngine, services.brick);
+		evanEngine->tap =
+			[&workshop](const std::shared_ptr<utility::event::Event> &event) {
+				workshop.handle(event);
+			};
 
 		// A session whose start hook failed does not enter its loop.
 		const mais::CallReport started = runtime.callOptional(
@@ -366,6 +412,8 @@ namespace
 			if (updated) {
 				reportScriptError("on_update", updated.error);
 			}
+			workshop.frame(static_cast<float>(services.frame.deltaSeconds));
+			services.frame.status = workshop.status();
 			app::presentStatus(context);
 
 			// One guillaume frame: events, layout, render, present.
@@ -380,6 +428,7 @@ namespace
 			}
 		}
 		services.frame.index = frames;
+		evanEngine->tap		 = nullptr;
 
 		// Continue: a failing shutdown hook never prevents the exit.
 		const mais::CallReport stopped = runtime.callOptional(
@@ -407,6 +456,16 @@ int main(int argc, char **argv)
 	}
 	mais::ScriptRuntime runtime;
 	int exitCode = EXIT_FAILURE;
+
+	// `--rebuild <url or file>` rebuilds a shared build step by step,
+	// `--open <url or file>` shows it.
+	for (int index = 1; index + 1 < argc; ++index) {
+		const bool rebuild = std::strcmp(argv[index], "--rebuild") == 0;
+		if (rebuild || std::strcmp(argv[index], "--open") == 0) {
+			context.scripting.brick.request	 = rebuild ? "rebuild" : "open";
+			context.scripting.brick.argument = argv[index + 1];
+		}
+	}
 
 	if (startScripting(runtime, context.scripting)
 		&& configure(runtime, context.scripting.settings)) {

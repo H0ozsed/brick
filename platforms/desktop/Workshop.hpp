@@ -1,0 +1,141 @@
+/*
+ Copyright (c) 2026 Ethaniel
+
+ Permission is hereby granted, free of charge, to any person obtaining a copy of
+ this software and associated documentation files (the "Software"), to deal in
+ the Software without restriction, including without limitation the rights to
+ use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+ of the Software, and to permit persons to whom the Software is furnished to do
+ so, subject to the following conditions:
+
+ The above copyright notice and this permission notice shall be included in all
+ copies or substantial portions of the Software.
+
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
+ */
+
+#pragma once
+
+/**
+ * @file
+ * @brief The brick workshop: the 3D board, the bricks and their controls.
+ *
+ * The workshop draws through evan directly (guillaume lays widgets out in
+ * panels and cannot move a mesh freely in space). Everything lives in "board
+ * space" (see brick/Brick.hpp); one matrix places the board in front of the
+ * camera, tilted towards it, so the same code serves desktop and headset.
+ *
+ * Controls on desktop: left click places, X removes, R turns, Tab or the
+ * wheel changes the part, 1 to 6 the colour, F toggles badly fitted bricks,
+ * Z undoes, G starts or stops the physics, P pushes the brick under the
+ * cursor, T shakes the board, N clears, F1 saves, F2 publishes, L loads.
+ * The engine keeps its own camera: right drag to look, W/A/S/D/Q/E to move.
+ */
+
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <glm/glm.hpp>
+
+#include <utility/event/event.hpp>
+
+#include "brick/Brick.hpp"
+#include "brick/Physics.hpp"
+
+namespace evan
+{
+	class Engine;
+}
+
+namespace app::scripting
+{
+	struct BrickBridge;
+}
+
+namespace app::desktop
+{
+	/// The interactive brick board.
+	class Workshop
+	{
+		public:
+		/**
+		 * @param engine The engine that draws the board.
+		 * @param bridge The state shared with the script (files, sharing).
+		 */
+		Workshop(evan::Engine &engine, scripting::BrickBridge &bridge);
+		~Workshop(void);
+
+		/// Take an input event before guillaume does.
+		void handle(const std::shared_ptr<utility::event::Event> &event);
+
+		/// Advance one frame: physics, ghost brick, transforms, bridge.
+		void frame(float deltaSeconds);
+
+		/// One line describing the current state, for the window.
+		std::string status(void) const;
+
+		private:
+		/// A brick on the board and the engine object that draws it.
+		struct Placed {
+			brick::Brick brick;
+			std::size_t object = 0;
+		};
+
+		void placeBoard(void);
+		std::size_t addObject(const brick::Brick &brick, bool ghost);
+		void removeObject(std::size_t object);
+		glm::mat4 boardMatrix(void) const { return _board; }
+
+		void updateGhost(void);
+		bool pick(glm::vec3 &point, glm::vec3 &normal, int &hitIndex) const;
+		int stackHeight(int x, int z, int width, int depth) const;
+
+		void place(void);
+		void removeUnderCursor(void);
+		void undo(void);
+		void clear(void);
+		void setPhysics(bool enabled);
+		void pushUnderCursor(void);
+
+		void loadBuild(const std::string &lines, bool guided);
+		std::string serialize(void) const;
+		void syncBridge(void);
+
+		evan::Engine &_engine;
+		scripting::BrickBridge &_bridge;
+		brick::Physics _physics;
+
+		glm::mat4 _board { 1.0f };	  ///< Board space to world space
+		bool _boardPlaced = false;
+		std::size_t _baseObject = 0;
+
+		std::vector<Placed> _placed;
+
+		brick::Brick _ghost;			///< The brick that a click places
+		std::size_t _ghostObject = 0;
+		std::string _ghostKey;			///< Part and colour of _ghostObject
+		bool _ghostValid = false;
+		bool _looseMode	 = false;
+
+		std::size_t _partIndex	= 4;	///< Index in brick::Parts
+		std::size_t _colorIndex = 0;
+		int _rotation			= 0;
+
+		glm::vec2 _mouse { -1.0f, -1.0f };
+
+		/// Rebuild mode: the bricks to place, in order.
+		std::vector<brick::Brick> _guide;
+		std::size_t _guideStep = 0;
+
+		std::string _message;			///< Last action, shown in status()
+		float _messageTime = 0.0f;
+	};
+}	 // namespace app::desktop

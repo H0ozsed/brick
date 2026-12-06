@@ -78,6 +78,18 @@ namespace app::scripting
 
 				// A command is a request: the host reads the flag at the
 				// point of its loop where quitting is safe.
+				py::class_<BrickBridge>(host, "BrickBridge")
+					.def_readwrite("request", &BrickBridge::request)
+					.def_readwrite("argument", &BrickBridge::argument)
+					.def_readonly("bricks", &BrickBridge::bricks)
+					.def_readwrite("name", &BrickBridge::name)
+					.def_readwrite("author", &BrickBridge::author)
+					.def_readwrite("incoming", &BrickBridge::incoming)
+					.def_readwrite("incoming_guided",
+								   &BrickBridge::incomingGuided)
+					.def_readwrite("message", &BrickBridge::message);
+				host.attr("brick") = py::cast(
+					&services.brick, py::return_value_policy::reference);
 				host.def(
 					"request_quit",
 					[&services]() {

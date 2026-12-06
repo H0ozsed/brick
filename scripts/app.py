@@ -1,62 +1,191 @@
-"""Application script, run by the host through mais.
+"""Brick application script, run by the host through mais.
 
-The host (platforms/desktop/main.cpp, or platforms/android/app/cpp/main.cpp
-on a headset) owns the window, the engine and the frame loop. It calls the
-functions below at fixed points of a session. Every function is optional:
-delete the ones you do not need.
+The host (platforms/desktop/main.cpp) owns the window, the engine, the frame
+loop and the brick workshop (platforms/desktop/Workshop.cpp). This script
+handles everything that touches files and the network:
 
-The same script runs on desktop, with the Python installed on the machine
-(3.9 or newer), and on a headset, with the Python 3.15 packaged in the APK:
-keep it valid for both. On a headset, `print` goes to `adb logcat` (tag
-`python.stdout`) and the whole standard library is available except
-`tkinter`, `idlelib`, `venv` and `ensurepip`.
+- F1 saves the build as a `brick-build/1` JSON file in ~/Brick/builds,
+- F2 publishes it to the Brick Explorer site (web/server.py),
+- L loads the last saved build,
+- `--rebuild <url or file>` and `--open <url or file>` fetch a shared build.
 
-What a script can see is defined in src/scripting/Services.hpp and bound in
-src/scripting/Scripting.cpp. Add fields and commands there.
+The workshop and this script talk through `host.brick` (BrickBridge in
+src/scripting/Services.hpp): one brick per line, `part x y z rot rrggbb
+loose`. Network calls run in a thread and their result is picked up by
+`on_update`, so a slow server never freezes the window.
 
-Keep hooks fast: they run on the main thread, inside the frame.
+Settings from the environment:
+- BRICK_SERVER: address of the site, http://127.0.0.1:8787 by default,
+- BRICK_AUTHOR: name shown on the site, "Anonyme" by default,
+- BRICK_NAME: name of the build, "Ma construction" by default.
+
+Standard library only: the same script runs on a headset.
 """
+
+import json
+import os
+import queue
+import threading
+import time
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
 
 import host
 
+FORMAT = "brick-build/1"
+SERVER = os.environ.get("BRICK_SERVER", "http://127.0.0.1:8787").rstrip("/")
+BUILD_DIR = Path.home() / "Brick" / "builds"
+
+_results = queue.Queue()
+
+
+def lines_to_build(lines, name, author):
+    """Turn the workshop's text lines into a brick-build/1 document."""
+    bricks = []
+    for line in lines.splitlines():
+        fields = line.split()
+        if len(fields) < 6:
+            continue
+        brick = {
+            "part": fields[0],
+            "x": int(fields[1]),
+            "y": int(fields[2]),
+            "z": int(fields[3]),
+            "rot": int(fields[4]),
+            "color": "#" + fields[5].lower(),
+        }
+        if len(fields) > 6 and fields[6] == "1":
+            brick["loose"] = True
+        bricks.append(brick)
+    return {
+        "format": FORMAT,
+        "name": name,
+        "author": author,
+        "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "bricks": bricks,
+    }
+
+
+def build_to_lines(document):
+    """Turn a brick-build/1 document into the workshop's text lines."""
+    if document.get("format") != FORMAT:
+        raise ValueError("ce fichier n'est pas une construction Brick")
+    lines = []
+    for brick in document.get("bricks", []):
+        color = str(brick.get("color", "#c91a09")).lstrip("#")
+        loose = 1 if brick.get("loose") else 0
+        lines.append(
+            f"{brick['part']} {int(brick['x'])} {int(brick['y'])} "
+            f"{int(brick['z'])} {int(brick.get('rot', 0))} {color} {loose}"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _fetch(source):
+    """Read a build from a URL or a file path."""
+    if source.startswith(("http://", "https://")):
+        with urllib.request.urlopen(source, timeout=10) as response:
+            return json.loads(response.read().decode("utf-8"))
+    return json.loads(Path(source).expanduser().read_text(encoding="utf-8"))
+
+
+def _publish(document):
+    request = urllib.request.Request(
+        SERVER + "/api/builds",
+        data=json.dumps(document).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        answer = json.loads(response.read().decode("utf-8"))
+    return SERVER + answer.get("url", "/")
+
+
+def _in_background(job):
+    """Run `job` in a thread; its (message, incoming, guided) goes to the queue."""
+
+    def run():
+        try:
+            _results.put(job())
+        except Exception as error:  # reported in the window, never raised
+            _results.put((f"Erreur : {error}", None, False))
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _latest_save():
+    files = sorted(BUILD_DIR.glob("*.brick.json"), key=lambda p: p.stat().st_mtime)
+    return files[-1] if files else None
+
+
+def _take_request(bridge):
+    request, argument = bridge.request, bridge.argument
+    bridge.request = ""
+    if not request:
+        return
+    name = os.environ.get("BRICK_NAME", bridge.name)
+    author = os.environ.get("BRICK_AUTHOR", bridge.author)
+
+    if request == "save":
+        document = lines_to_build(bridge.bricks, name, author)
+        if not document["bricks"]:
+            bridge.message = "Rien a sauvegarder : pose d'abord des briques"
+            return
+        BUILD_DIR.mkdir(parents=True, exist_ok=True)
+        path = BUILD_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}.brick.json"
+        path.write_text(json.dumps(document, indent=1), encoding="utf-8")
+        bridge.message = f"Sauvegarde : {path}"
+    elif request == "publish":
+        document = lines_to_build(bridge.bricks, name, author)
+        if not document["bricks"]:
+            bridge.message = "Rien a publier : pose d'abord des briques"
+            return
+        bridge.message = "Publication en cours..."
+        _in_background(lambda: (f"Publie sur {_publish(document)}", None, False))
+    elif request == "load":
+        latest = _latest_save()
+        if latest is None:
+            bridge.message = f"Aucune sauvegarde dans {BUILD_DIR}"
+            return
+        bridge.incoming = build_to_lines(_fetch(str(latest)))
+        bridge.incoming_guided = False
+    elif request in ("rebuild", "open"):
+        guided = request == "rebuild"
+        bridge.message = "Telechargement de la construction..."
+        _in_background(
+            lambda: ("Construction recue", build_to_lines(_fetch(argument)), guided)
+        )
+
 
 def configure(settings):
-    """Propose the window and engine settings, before the window exists.
-
-    The host validates the proposal and falls back to its defaults when a
-    value is out of range. A headset has no window and paces its frames
-    itself: the proposal is ignored there.
-    """
+    """Propose the window and engine settings, before the window exists."""
     settings.window_title = "Brick"
     settings.width = 1280
     settings.height = 800
-
-    # Engine settings, applied by the desktop host when it creates evan's
-    # engine (platforms/desktop/main.cpp, runSession).
-    settings.target_fps = 0  # 0: paced by the display; 30 caps at 30 fps
-    settings.msaa_samples = 1  # anti-aliasing: 1 (off), 2 or 4
+    settings.target_fps = 60
+    settings.msaa_samples = 1
     settings.camera_controls = True  # W/A/S/D, Q/E and right-button drag
 
 
 def on_start(context):
     """Called once, when the window is open and the first scene is built."""
-    print("app.py: started")
+    print(f"app.py: Brick started, site {SERVER}, saves in {BUILD_DIR}")
 
 
 def on_update(context):
-    """Called every frame, before the frame is drawn.
-
-    `context` is read-only except for `status`, which the host shows in the
-    window.
-    """
-    seconds = int(context.elapsed_seconds)
-    context.status = (
-        f"Python says: {context.clicks} click(s), running for {seconds} s"
-    )
-
-    # Commands are requests: the host closes the window after this frame.
-    # if context.clicks >= 10:
-    #     host.request_quit()
+    """Serve the workshop's requests and hand back finished downloads."""
+    bridge = host.brick
+    try:
+        _take_request(bridge)
+    except Exception as error:  # a bad file must not break the frame loop
+        bridge.message = f"Erreur : {error}"
+    while not _results.empty():
+        message, incoming, guided = _results.get_nowait()
+        if incoming:
+            bridge.incoming = incoming
+            bridge.incoming_guided = guided
+        bridge.message = message
 
 
 def on_shutdown(context):

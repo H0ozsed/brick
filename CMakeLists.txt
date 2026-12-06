@@ -32,6 +32,7 @@ option(APP_ENABLE_GPU_TESTS
 # 02. Dependencies (evan, guillaume, mais and their shared utility library)
 
 include(cmake/Dependencies.cmake)
+include(cmake/Physics.cmake)
 
 # 03. Shared application code (scenes, context, frame helpers) and the
 #     scripting adapter, the only code that includes pybind11
@@ -46,6 +47,8 @@ add_subdirectory(src)
 add_executable(${APP_NAME}
     platforms/desktop/main.cpp
     platforms/desktop/ScriptingTour.cpp
+    platforms/desktop/Workshop.cpp
+    src/brick/Physics.cpp
 )
 
 target_compile_definitions(${APP_NAME}
@@ -64,6 +67,7 @@ target_link_libraries(${APP_NAME}
         ${APP_NAME}_core
         ${APP_NAME}_scripting
         evan
+        Jolt
 )
 
 set_target_properties(${APP_NAME} PROPERTIES
@@ -88,6 +92,20 @@ endif()
 # 05. Runtime directory (assets and scripts next to the executable)
 
 include(cmake/Runtime.cmake)
+
+# guillaume's sample mesh shader ignores the per-object transform that evan
+# sends (etib-corp/guillaume#283), so every brick would be drawn at the
+# origin. evan's own sample shader reads it: compile it over the copied one.
+find_program(APP_GLSLANG glslangValidator REQUIRED)
+set(APP_EVAN_SHADER_SOURCES
+    ${evan_SOURCE_DIR}/examples/common/assets/shaders/src)
+add_custom_command(TARGET ${APP_NAME} POST_BUILD
+    COMMAND ${APP_GLSLANG} -V ${APP_EVAN_SHADER_SOURCES}/mesh.vert
+        -o ${APP_RUNTIME_DIR}/shaders/mesh.vert.spv
+    COMMAND ${APP_GLSLANG} -V ${APP_EVAN_SHADER_SOURCES}/mesh.frag
+        -o ${APP_RUNTIME_DIR}/shaders/mesh.frag.spv
+    COMMENT "Compiling evan's mesh shader, which applies object transforms"
+)
 
 # 06. Tests
 

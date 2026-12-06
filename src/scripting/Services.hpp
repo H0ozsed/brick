@@ -83,10 +83,33 @@ namespace app::scripting
 	 * Owned by the host. It must be created before the mais::ScriptRuntime and
 	 * destroyed after it, because Python keeps references to these objects.
 	 */
+	/**
+	 * @brief What the workshop and the script exchange about builds.
+	 *
+	 * Builds travel as plain text, one brick per line:
+	 * `part x y z rot rrggbb loose`. The script turns them into the
+	 * `brick-build/1` JSON files of the site, saves, publishes and downloads
+	 * them (scripts/app.py). Network calls run in a thread of the script, so
+	 * the frame never waits.
+	 */
+	struct BrickBridge {
+		/// Request of the workshop, cleared by the script once taken:
+		/// "", "save", "publish", "load" or "rebuild".
+		std::string request;
+		std::string argument;	   ///< Path or URL for "load" and "rebuild"
+		std::string bricks;		   ///< The current build (written by C++)
+		std::string name = "Ma construction";	 ///< Name of the build
+		std::string author = "Anonyme";			 ///< Author of the build
+		std::string incoming;	   ///< A build to show (written by Python)
+		bool incomingGuided = false;	///< Rebuild it step by step
+		std::string message;	   ///< Last result, shown in the window
+	};
+
 	struct Services {
 		Settings settings;			   ///< The proposal handed to `configure`
 		FrameContext frame;			   ///< The context handed to the hooks
 		bool quitRequested = false;	   ///< Set by `host.request_quit()`
+		BrickBridge brick;			   ///< Files and sharing, see BrickBridge
 	};
 
 	/**
