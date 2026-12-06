@@ -142,6 +142,8 @@ namespace app::desktop
 		std::string _targetKey;
 		float _blinkTime = 0.0f;
 
+		bool _clickDone	 = false;	 ///< BRICK_CLICK was played
+		float _clickTime = 0.0f;
 		bool _demo			  = false;	  ///< The demo is running
 		float _demoTime		  = 0.0f;
 		std::size_t _demoNext = 0;		///< Next demo step

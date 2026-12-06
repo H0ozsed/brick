@@ -910,6 +910,23 @@ namespace app::desktop
 			runDemo(deltaSeconds);
 		}
 
+		// BRICK_CLICK="x,y": one left click at that pixel, 2 s after the
+		// start. Lets a script check picking and placing without a person.
+		if (const char *click = std::getenv("BRICK_CLICK");
+			click != nullptr && !_clickDone) {
+			_clickTime += deltaSeconds;
+			float x = 0;
+			float y = 0;
+			if (_clickTime > 2.0f && std::sscanf(click, "%f,%f", &x, &y) == 2) {
+				_mouse = glm::vec2(x, y);
+				updateGhost();
+				place();
+				_clickDone = true;
+				std::cout << "[brick] click at " << x << "," << y << ": "
+						  << _placed.size() << " brick(s)" << std::endl;
+			}
+		}
+
 		// In rebuild mode the next brick is picked for the player.
 		if (!_guide.empty() && _guideStep < _guide.size()) {
 			const brick::Brick &next = _guide[_guideStep];
